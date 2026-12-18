@@ -766,3 +766,16 @@ td[data-label] > .muted { white-space: nowrap; }
 
 .pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding-block: 4px; }
 .pager-info { font-size: 13px; color: var(--muted); }
+
+/* public nav: keep every control inside the viewport on narrow phones */
+@media (max-width: 560px) {
+  .pub-nav { flex-wrap: wrap; row-gap: 12px; padding-block: 14px; }
+  .pub-nav-actions { width: 100%; justify-content: space-between; gap: 8px; }
+  .pub-nav-actions .btn { padding: 8px 12px; }
+}
+@media (max-width: 380px) {
+  .pub-nav { gap: 10px; }
+  .pub-nav-actions { gap: 6px; }
+  .pub-nav-actions .btn { padding: 7px 10px; font-size: 12px; }
+  .pub-nav-actions .seg button { padding: 5px 7px; font-size: 12px; }
+}
