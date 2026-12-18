@@ -51,7 +51,7 @@ export default async function PartnerDetailPage({
   const cycleTarget = context.settings.target_type === 'deals' ? context.settings.target_deals : context.settings.target_amount;
   const targetPercent =
     cycleTarget && cycleTarget > 0
-      ? Math.min(100, Math.round(((nextRate.cyclePosition + 1) / cycleTarget) * 100))
+      ? Math.min(100, Math.round((nextRate.cyclePosition / cycleTarget) * 100))
       : null;
   const currency = context.settings.currency;
 
@@ -180,12 +180,14 @@ export default async function PartnerDetailPage({
           <div className="stat-top">
             <span>{m.projects.targetProgress}</span>
           </div>
-          <strong>{targetPercent === null ? '—' : `${formatNumber(targetPercent, locale)}%`}</strong>
-          <small>
+          <strong>
             {cycleTarget === null
-              ? m.projects.noTarget
-              : `${formatNumber(nextRate.cyclePosition + 1, locale)} / ${formatNumber(Number(cycleTarget), locale)}`}
-          </small>
+              ? '—'
+              : m.projects.targetOf
+                  .replace('{done}', formatNumber(nextRate.cyclePosition, locale))
+                  .replace('{target}', formatNumber(Number(cycleTarget), locale))}
+          </strong>
+          <small>{cycleTarget === null ? m.projects.noTarget : `${formatNumber(targetPercent ?? 0, locale)}%`}</small>
         </div>
       </div>
 

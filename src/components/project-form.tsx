@@ -109,7 +109,9 @@ export function AddProject({ m, partners, leads }: { m: Messages; partners: Part
 
 export function EditProject({ m, project }: { m: Messages; project: ProjectRow }) {
   const [state, action, pending] = useActionState(updateProjectAction, null as ProjectState);
-  const closed = project.closed_at ? project.closed_at.slice(0, 10) : '';
+  const closed = project.closed_at
+    ? new Date(project.closed_at as unknown as string).toISOString().slice(0, 10)
+    : '';
 
   return (
     <form action={action} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
