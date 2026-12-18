@@ -76,7 +76,7 @@ export default async function HomePage() {
               </div>
               <div className="lead-card-row">
                 <span>WhatsApp</span>
-                <b style={{ color: 'var(--green)' }}>✓ {m.landing.proof.split('.')[0]}</b>
+                <b style={{ color: 'var(--green)' }}>✓ {m.landing.cardSaved}</b>
               </div>
               <div className="lead-card-foot">
                 <Sparkles size={14} />

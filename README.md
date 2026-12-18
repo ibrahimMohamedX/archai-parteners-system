@@ -23,10 +23,17 @@ Open http://localhost:3000 — the first run redirects to `/setup` if there are 
 
 ## Deploy to Vercel
 
-1. Import the repo, framework preset **Next.js**, no extra build settings.
-2. Add env vars: `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_SITE_URL`.
-3. The schema is created automatically on the first request.
-4. Open the deployment, it sends you to `/setup` to create the first admin.
+What the deployment needs, in order:
+
+1. **A Vercel account.** Import `ibrahimMohamedX/archai-parteners-system` as a project; the framework is detected as Next.js, no build settings to change.
+2. **A Postgres database.** The free Neon database from the Vercel Marketplace (Storage → Neon) creates one and sets `DATABASE_URL` for you; Supabase or Vercel Postgres work the same way. Without it the app refuses to start on Vercel, because a serverless filesystem cannot keep the data.
+3. **`AUTH_SECRET`** - any long random string, e.g. `openssl rand -hex 32`. Sessions are signed with it.
+4. **`NEXT_PUBLIC_WHATSAPP_NUMBER`** - the company number that receives leads. Defaults to `201036828698`.
+5. **`NEXT_PUBLIC_SITE_URL`** - the production URL, e.g. `https://partners.archai.solutions`. Partner links and QR codes are built from it; leave it empty and the app falls back to the request host.
+
+Then: deploy, open the deployment, and it sends you to `/setup` to create the first admin. The database schema creates itself on the first request.
+
+Environment variables can be added in Project → Settings → Environment Variables, or in one go with the Vercel CLI: `vercel env add DATABASE_URL`, and so on.
 
 ## Routes
 

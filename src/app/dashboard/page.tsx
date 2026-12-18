@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Activity, ArrowUpRight, BadgeCheck, Link2, Plus, TrendingUp, Users } from 'lucide-react';
+import { Activity, ArrowUpRight, BadgeCheck, Link2, Plus, QrCode, TrendingUp, Users } from 'lucide-react';
 import { CopyButton } from '@/components/copy-button';
 import { ShareLink } from '@/components/share-link';
 import { LeadTable } from '@/components/lead-table';
@@ -7,6 +7,8 @@ import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { getPartnerById, getStats, listLeads, topPartners } from '@/lib/queries';
 import { formatNumber, initials } from '@/lib/format';
+import { siteOrigin } from '@/lib/origin';
+import { qrDataUrl } from '@/lib/qr';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,13 +25,15 @@ export default async function OverviewPage() {
     isAdmin ? topPartners(5) : Promise.resolve([]),
   ]);
 
+  const siteUrl = await siteOrigin();
+  const qr = partner ? await qrDataUrl(`${siteUrl}/r/${partner.code}`) : null;
+
   const hour = new Date().getHours();
   const greeting = (hour < 12 ? m.dash.greetingMorning : m.dash.greetingEvening).replace(
     '{name}',
-    isAdmin ? user.name.split(' ')[0] : (partner?.name || user.name).split(' ')[0]
+    (isAdmin ? user.name : partner?.name || user.name).split(' ')[0]
   );
   const conversion = stats.total ? Math.round((stats.won / stats.total) * 100) : 0;
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
 
   return (
     <>
@@ -99,18 +103,36 @@ export default async function OverviewPage() {
             <p>{m.dash.linkHint}</p>
             <div className="copy-box">
               <Link2 size={16} style={{ flex: 'none', opacity: 0.8 }} />
-              <ShareLink path={`/r/${partner.code}`} siteUrl={siteUrl} label={m.common.copy} copiedLabel={m.common.copied} />
+              <ShareLink
+                path={`/r/${partner.code}`}
+                siteUrl={siteUrl}
+                label={m.common.copy}
+                copiedLabel={m.common.copied}
+              />
             </div>
             <span className="code-badge">
               {m.dash.yourCode}
               <b className="mono" dir="ltr">
                 {partner.code.toUpperCase()}
               </b>
-              <CopyButton value={partner.code.toUpperCase()} label={m.common.copy} copiedLabel={m.common.copied} className="mini-btn" />
+              <CopyButton
+                value={partner.code.toUpperCase()}
+                label={m.common.copy}
+                copiedLabel={m.common.copied}
+                className="mini-btn"
+              />
             </span>
+            <div className="link-actions">
+              <a className="btn btn-qr btn-sm" href={qr ?? '#'} download={`archai-partner-${partner.code}.png`}>
+                <QrCode size={15} />
+                {m.dash.downloadQr}
+              </a>
+            </div>
           </div>
-          <div className="link-art">
-            <ArrowUpRight size={34} />
+          <div className="qr-frame">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qr ?? ''} alt={`QR ${partner.code.toUpperCase()}`} width={132} height={132} />
+            <small>{m.dash.qrHint}</small>
           </div>
         </div>
       ) : null}

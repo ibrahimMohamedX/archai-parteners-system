@@ -22,9 +22,10 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   const locale = await getLocale();
 
   const code = String(formData.get('code') || '').trim();
+  const direct = String(formData.get('mode') || '') === 'direct';
   const name = String(formData.get('name') || '').trim().slice(0, 80);
   const phone = normalizePhone(String(formData.get('phone') || ''));
-  const description = String(formData.get('description') || '').trim().slice(0, 600);
+  const description = direct ? '' : String(formData.get('description') || '').trim().slice(0, 600);
 
   if (name.length < 2) return { error: m.lead.errName };
   if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
@@ -58,6 +59,7 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
     leadName: name,
     phone,
     description,
+    direct,
   });
 
   revalidatePath('/dashboard');

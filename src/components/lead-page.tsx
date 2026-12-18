@@ -9,17 +9,15 @@ import { LeadForm } from './lead-form';
 export function LeadPage({
   code,
   partnerName,
-  directUrl,
   m,
   locale,
 }: {
   code: string;
   partnerName: string;
-  directUrl: string;
   m: Messages;
   locale: Locale;
 }) {
-  const [mode, setMode] = useState<'choose' | 'explain'>('choose');
+  const [mode, setMode] = useState<'choose' | 'explain' | 'direct'>('choose');
   const Back = locale === 'ar' ? ArrowRight : ArrowLeft;
 
   return (
@@ -59,14 +57,14 @@ export function LeadPage({
               </span>
             </button>
 
-            <a className="choice" href={directUrl} target="_blank" rel="noopener">
+            <button type="button" className="choice" onClick={() => setMode('direct')}>
               <span className="choice-icon choice-icon-wa">
                 <MessageCircle size={20} />
               </span>
               <span className="choice-title">{m.leadPage.optionDirect}</span>
               <span className="choice-body">{m.leadPage.optionDirectBody}</span>
               <span className="choice-cta muted">{m.lead.openWhatsApp}</span>
-            </a>
+            </button>
           </div>
 
           <div className="why-card">
@@ -94,10 +92,10 @@ export function LeadPage({
             {m.leadPage.back}
           </button>
           <div className="auth-head">
-            <h2 style={{ fontSize: 22 }}>{m.leadPage.formTitle}</h2>
-            <p>{m.leadPage.formSub}</p>
+            <h2 style={{ fontSize: 22 }}>{mode === 'direct' ? m.leadPage.directTitle : m.leadPage.formTitle}</h2>
+            <p>{mode === 'direct' ? m.leadPage.directSub : m.leadPage.formSub}</p>
           </div>
-          <LeadForm code={code} partnerName={partnerName} m={m} locale={locale} />
+          <LeadForm code={code} partnerName={partnerName} m={m} locale={locale} mode={mode} />
         </div>
       )}
     </div>

@@ -5,7 +5,19 @@ import { ArrowRight, CheckCircle2, MessageCircle, ShieldCheck } from 'lucide-rea
 import { createLeadAction, type LeadFormState } from '@/app/actions/leads';
 import { fill, type Locale, type Messages } from '@/lib/i18n';
 
-export function LeadForm({ code, partnerName, m, locale }: { code: string; partnerName: string; m: Messages; locale: Locale }) {
+export function LeadForm({
+  code,
+  partnerName,
+  m,
+  locale,
+  mode = 'explain',
+}: {
+  code: string;
+  partnerName: string;
+  m: Messages;
+  locale: Locale;
+  mode?: 'explain' | 'direct';
+}) {
   const [state, action, pending] = useActionState(createLeadAction, null as LeadFormState);
 
   useEffect(() => {
@@ -40,6 +52,7 @@ export function LeadForm({ code, partnerName, m, locale }: { code: string; partn
   return (
     <form action={action} className="lead-form">
       <input type="hidden" name="code" value={code} />
+      <input type="hidden" name="mode" value={mode} />
       <div className="row">
         <div className="field">
           <label htmlFor="lead-name">{m.lead.name}</label>
@@ -50,12 +63,16 @@ export function LeadForm({ code, partnerName, m, locale }: { code: string; partn
           <input id="lead-phone" name="phone" className="input" placeholder={m.lead.phonePlaceholder} required inputMode="tel" minLength={8} maxLength={20} autoComplete="tel" />
         </div>
       </div>
-      <div className="field">
-        <label htmlFor="lead-desc">
-          {m.lead.description} <span className="optional">{m.common.optional}</span>
-        </label>
-        <textarea id="lead-desc" name="description" className="textarea" placeholder={m.lead.descriptionPlaceholder} rows={3} maxLength={600} />
-      </div>
+      {mode === 'explain' ? (
+        <div className="field">
+          <label htmlFor="lead-desc">
+            {m.lead.description} <span className="optional">{m.common.optional}</span>
+          </label>
+          <textarea id="lead-desc" name="description" className="textarea" placeholder={m.lead.descriptionPlaceholder} rows={3} maxLength={600} />
+        </div>
+      ) : (
+        <p className="form-note">{m.leadPage.directNote}</p>
+      )}
       {state?.error ? <div className="form-error">{state.error}</div> : null}
       <button className="btn btn-primary btn-full" disabled={pending}>
         {pending ? m.lead.submitting : m.lead.submit}

@@ -12,6 +12,7 @@ type LeadMessage = {
   leadName: string;
   phone: string;
   description: string;
+  direct?: boolean;
 };
 
 function partnerLine(locale: Locale, partnerName: string, partnerPhone: string | null | undefined, code: string): string {
@@ -21,8 +22,27 @@ function partnerLine(locale: Locale, partnerName: string, partnerPhone: string |
 }
 
 export function buildLeadMessage(input: LeadMessage): string {
-  const { locale, partnerName, partnerPhone, code, leadName, phone, description } = input;
+  const { locale, partnerName, partnerPhone, code, leadName, phone, description, direct } = input;
   const project = description.trim();
+
+  if (direct) {
+    if (locale === 'en') {
+      return [
+        'Hello Archai 👋',
+        partnerLine(locale, partnerName, partnerPhone, code),
+        `Name: ${leadName}`,
+        `Phone: ${phone}`,
+        'I would like to talk now.',
+      ].join('\n');
+    }
+    return [
+      'مرحباً أراكي 👋',
+      partnerLine(locale, partnerName, partnerPhone, code),
+      `الاسم: ${leadName}`,
+      `الموبايل: ${phone}`,
+      'عايز أتكلم على طول.',
+    ].join('\n');
+  }
 
   if (locale === 'en') {
     return [

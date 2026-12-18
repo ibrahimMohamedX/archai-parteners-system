@@ -34,7 +34,7 @@ export default async function ReferralPage({ params }: { params: Promise<{ code:
 
       <main className="wrap" style={{ paddingBottom: 56 }}>
         {partner ? (
-          <LeadPage code={partner.code} partnerName={partner.name} directUrl={directUrl} m={m} locale={locale} />
+          <LeadPage code={partner.code} partnerName={partner.name} m={m} locale={locale} />
         ) : (
           <div className="lead-form-card" style={{ maxWidth: 560, margin: '40px auto' }}>
             <div className="auth-head">
