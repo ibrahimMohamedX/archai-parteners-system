@@ -1,27 +1,40 @@
-import { Pause, Play, QrCode, Trash2 } from 'lucide-react';
+import { Pause, Play, QrCode } from 'lucide-react';
+import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { listPartnersPage } from '@/lib/queries';
 import { AddPartner } from '@/components/admin-forms';
 import { CopyButton } from '@/components/copy-button';
-import { ConfirmButton } from '@/components/confirm-button';
+import { PartnerCardActions } from '@/components/partner-card-actions';
+import { SearchBox } from '@/components/search-box';
 import { ShareLink } from '@/components/share-link';
-import { deletePartnerAction, togglePartnerAction } from '@/app/actions/partners';
+import { togglePartnerAction } from '@/app/actions/partners';
 import { formatNumber, initials } from '@/lib/format';
-import Link from 'next/link';
 import { siteOrigin } from '@/lib/origin';
 
 export const dynamic = 'force-dynamic';
 
-export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default async function PartnersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; q?: string }>;
+}) {
   await requireAdmin();
   const params = await searchParams;
   const { locale, m } = await getMessages();
   const page = Math.max(1, Number(params.page || '1') || 1);
+  const search = (params.q || '').trim();
   const perPage = 24;
-  const { rows: partners, total } = await listPartnersPage(page, perPage);
+  const { rows: partners, total } = await listPartnersPage(page, perPage, search);
   const siteUrl = await siteOrigin();
   const pages = Math.max(1, Math.ceil(total / perPage));
+  const pageHref = (nextPage: number) => {
+    const next = new URLSearchParams();
+    if (search) next.set('q', search);
+    if (nextPage > 1) next.set('page', String(nextPage));
+    const query = next.toString();
+    return `/dashboard/partners${query ? `?${query}` : ''}`;
+  };
 
   return (
     <>
@@ -32,6 +45,13 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
           <p>{m.dash.partnersSub}</p>
         </div>
         <AddPartner m={m} siteUrl={siteUrl} />
+      </div>
+
+      <div className="toolbar">
+        <SearchBox placeholder={m.dash.searchPartners} basePath="/dashboard/partners" />
+        <span className="pager-info">
+          {total} {m.dash.partnersTitle}
+        </span>
       </div>
 
       {partners.length ? (
@@ -57,8 +77,14 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
 
               <div className="partner-qr-row">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/qr/${partner.code}`} alt={`QR ${partner.code.toUpperCase()}`} width={68} height={68} loading="lazy" decoding="async" />
+                <img
+                  src={`/api/qr/${partner.code}`}
+                  alt={`QR ${partner.code.toUpperCase()}`}
+                  width={68}
+                  height={68}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <div className="grow">
                   <a className="btn btn-ghost btn-sm" href={`/api/qr/${partner.code}`} download={`archai-partner-${partner.code}.png`}>
                     <QrCode size={14} />
@@ -90,6 +116,12 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                   copiedLabel={m.common.copied}
                   className="mini-btn with-text"
                 />
+                <Link className="btn btn-ghost btn-sm" href={`/dashboard/partners/${partner.id}`}>
+                  {m.dash.details}
+                </Link>
+              </div>
+
+              <div className="partner-meta" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
                 <div className="partner-actions">
                   <form action={togglePartnerAction}>
                     <input type="hidden" name="id" value={partner.id} />
@@ -98,14 +130,16 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                       {partner.active ? m.dash.pause : m.dash.activate}
                     </button>
                   </form>
-                  {partner.leads_count === 0 ? (
-                    <form action={deletePartnerAction}>
-                      <input type="hidden" name="id" value={partner.id} />
-                      <ConfirmButton className="icon-btn" message={m.dash.deleteBlocked} title={m.dash.delete}>
-                        <Trash2 size={15} />
-                      </ConfirmButton>
-                    </form>
-                  ) : null}
+                  <PartnerCardActions
+                    m={m}
+                    partner={{
+                      id: partner.id,
+                      name: partner.name,
+                      phone: partner.phone,
+                      email: partner.email,
+                      leads_count: partner.leads_count,
+                    }}
+                  />
                 </div>
               </div>
             </article>
@@ -114,8 +148,8 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
       ) : (
         <div className="table-card">
           <div className="empty">
-            <b>{m.dash.partnersTitle}</b>
-            <span>{m.dash.partnersSub}</span>
+            <b>{search ? m.dash.partnersTitle : m.dash.partnersTitle}</b>
+            <span>{search ? m.dash.searchPartners : m.dash.partnersSub}</span>
           </div>
         </div>
       )}
@@ -123,7 +157,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
       {pages > 1 ? (
         <div className="pager">
           {page > 1 ? (
-            <Link className="btn btn-ghost btn-sm" href={`/dashboard/partners?page=${page - 1}`}>
+            <Link className="btn btn-ghost btn-sm" href={pageHref(page - 1)}>
               {m.common.prev}
             </Link>
           ) : null}
@@ -131,7 +165,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
             {page} / {pages} — {total} {m.dash.partnersTitle}
           </span>
           {page < pages ? (
-            <Link className="btn btn-ghost btn-sm" href={`/dashboard/partners?page=${page + 1}`}>
+            <Link className="btn btn-ghost btn-sm" href={pageHref(page + 1)}>
               {m.common.next}
             </Link>
           ) : null}
