@@ -6,6 +6,8 @@ import { LeadTable } from '@/components/lead-table';
 import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { getPartnerById, getStats, listLeads, topPartners } from '@/lib/queries';
+import { partnerCommissionContext, partnerCommissionSummary } from '@/lib/projects';
+import { rateForDeal } from '@/lib/commission';
 import { formatNumber, initials } from '@/lib/format';
 import { siteOrigin } from '@/lib/origin';
 
@@ -17,12 +19,18 @@ export default async function OverviewPage() {
   const isAdmin = user.role === 'admin';
   const partnerId = isAdmin ? null : user.partnerId;
 
-  const [stats, leads, partner, partners] = await Promise.all([
+  const [stats, leads, partner, partners, commissionContext, commissionSummary] = await Promise.all([
     getStats(partnerId),
     listLeads({ partnerId, limit: 6 }),
     partnerId ? getPartnerById(partnerId) : Promise.resolve(null),
     isAdmin ? topPartners(5) : Promise.resolve([]),
+    partnerId ? partnerCommissionContext(partnerId) : Promise.resolve(null),
+    partnerId ? partnerCommissionSummary(partnerId) : Promise.resolve(null),
   ]);
+
+  const myRate = commissionContext ? rateForDeal(commissionContext) : null;
+  const myPlan = myRate?.plan ?? null;
+  const myNextPlan = myRate?.nextPlan ?? null;
 
   const siteUrl = await siteOrigin();
   const qr = partner ? `/api/qr/${partner.code}` : null;
@@ -94,6 +102,65 @@ export default async function OverviewPage() {
           <small>{m.dash.wonDeals}</small>
         </div>
       </div>
+
+      {!isAdmin && partner && myRate && commissionContext ? (
+        <div className="stat-grid">
+          <div className="stat">
+            <div className="stat-top">
+              <span>{m.projects.currentRate}</span>
+              <span className="stat-icon">
+                <TrendingUp size={17} />
+              </span>
+            </div>
+            <strong dir="ltr">{formatNumber(myRate.rate, locale)}%</strong>
+            <small>
+              {commissionContext.override !== null
+                ? m.projects.overrideActive
+                : myRate?.kind === 'inactive'
+                  ? m.projects.inactiveNote.replace(
+                      '{n}',
+                      formatNumber(commissionContext.settings.inactivity_months, locale)
+                    )
+                : myRate?.kind === 'welcome'
+                  ? m.projects.welcomeLeft
+                      .replace('{n}', formatNumber(myRate.welcomeLeft, locale))
+                      .replace('{rate}', formatNumber(commissionContext.settings.welcome_rate, locale))
+                  : myPlan
+                    ? m.projects.currentPlanNote
+                        .replace('{target}', formatNumber(myPlan.target, locale))
+                        .replace('{rate}', formatNumber(myPlan.rate, locale))
+                    : myNextPlan
+                      ? m.projects.nextPlanNote
+                          .replace('{target}', formatNumber(myNextPlan.target, locale))
+                          .replace('{rate}', formatNumber(myNextPlan.rate, locale))
+                      : m.projects.noPlan}
+            </small>
+          </div>
+          <div className="stat">
+            <div className="stat-top">
+              <span>{m.projects.totalValue}</span>
+            </div>
+            <strong>{formatNumber(commissionSummary?.value ?? 0, locale)}</strong>
+            <small>{commissionContext.settings.currency}</small>
+          </div>
+          <div className="stat">
+            <div className="stat-top">
+              <span>{m.projects.totalCommission}</span>
+            </div>
+            <strong>{formatNumber(commissionSummary?.commission ?? 0, locale)}</strong>
+            <small>{commissionContext.settings.currency}</small>
+          </div>
+          <div className="stat">
+            <div className="stat-top">
+              <span>{m.metrics.projects}</span>
+            </div>
+            <strong>{formatNumber(commissionSummary?.won ?? 0, locale)}</strong>
+            <small>
+              <Link href="/dashboard/projects">{m.projects.title}</Link>
+            </small>
+          </div>
+        </div>
+      ) : null}
 
       {!isAdmin && partner ? (
         <div className="link-card">

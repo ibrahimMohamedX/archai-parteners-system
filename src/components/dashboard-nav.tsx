@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BriefcaseBusiness, LayoutDashboard, ShieldCheck, Users } from 'lucide-react';
+import { BriefcaseBusiness, FolderKanban, LayoutDashboard, Settings, ShieldCheck, Users } from 'lucide-react';
 
 const icons = {
   overview: LayoutDashboard,
   leads: Users,
   partners: BriefcaseBusiness,
   team: ShieldCheck,
+  projects: FolderKanban,
+  settings: Settings,
 } as const;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof icons };

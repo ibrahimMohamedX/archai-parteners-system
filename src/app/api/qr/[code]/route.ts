@@ -7,10 +7,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   const { code } = await params;
 
   const bag = await headers();
-  const host = bag.get('host') || 'localhost:3000';
-  const proto =
-    bag.get('x-forwarded-proto') || (host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || `${proto}://${host}`).replace(/\/$/, '');
+  const forwardedHost = (bag.get('x-forwarded-host') || '').split(',')[0].trim();
+  const host = forwardedHost || (bag.get('host') || '').trim();
+  const forwardedProto = (bag.get('x-forwarded-proto') || '').split(',')[0].trim();
+  const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host);
+  const fromEnv = (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/$/, '');
+  const base = host ? `${forwardedProto || (isLocal ? 'http' : 'https')}://${host}` : fromEnv || 'http://localhost:3000';
 
   const png = await QRCode.toBuffer(`${base}/r/${code}`, {
     type: 'png',

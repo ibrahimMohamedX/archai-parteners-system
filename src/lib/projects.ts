@@ -1,0 +1,321 @@
+import { one, q } from './db';
+import {
+  DEFAULT_PLANS,
+  DEFAULT_SETTINGS,
+  normalizeSettings,
+  type ClosedDeal,
+  type CommissionContext,
+  type CommissionSettings,
+  type Plan,
+} from './commission';
+
+export type ProjectStatus = 'open' | 'won' | 'lost';
+
+export type ProjectRow = {
+  id: string;
+  partner_id: string;
+  partner_name: string;
+  partner_code: string;
+  lead_id: string | null;
+  lead_name: string | null;
+  lead_phone: string | null;
+  title: string;
+  value: number | null;
+  status: ProjectStatus;
+  closed_at: string | null;
+  rate_applied: number | null;
+  commission_amount: number | null;
+  created_at: string;
+};
+
+const PROJECT_SELECT = `select pr.id, pr.partner_id, p.name as partner_name, p.code as partner_code,
+       pr.lead_id, l.name as lead_name, l.phone as lead_phone,
+       pr.title, pr.value::float8 as value, pr.status, pr.closed_at,
+       pr.rate_applied::float8 as rate_applied,
+       pr.commission_amount::float8 as commission_amount,
+       pr.created_at
+  from projects pr
+  join partners p on p.id = pr.partner_id
+  left join leads l on l.id = pr.lead_id`;
+
+export type SettingsRow = CommissionSettings & { updated_at?: string };
+
+type SettingsDbRow = {
+  welcome_deals: number | null;
+  welcome_rate: number | null;
+  base_rate: number | null;
+  plans: Plan[] | null;
+  currency: string;
+  inactivity_months: number | null;
+};
+
+export async function getSettings(): Promise<CommissionSettings> {
+  const row = await one<SettingsDbRow>(
+    `select welcome_deals, welcome_rate::float8 as welcome_rate, base_rate::float8 as base_rate, plans, currency,
+            inactivity_months
+       from settings where id = 1`
+  );
+  if (!row) return normalizeSettings(DEFAULT_SETTINGS);
+
+  return normalizeSettings({
+    welcome_deals: Number(row.welcome_deals ?? DEFAULT_SETTINGS.welcome_deals),
+    welcome_rate: Number(row.welcome_rate ?? DEFAULT_SETTINGS.welcome_rate),
+    base_rate: Number(row.base_rate ?? DEFAULT_SETTINGS.base_rate),
+    plans: Array.isArray(row.plans) ? (row.plans as Plan[]) : DEFAULT_PLANS,
+    currency: row.currency || 'EGP',
+    inactivity_months: Number(row.inactivity_months ?? DEFAULT_SETTINGS.inactivity_months),
+  });
+}
+
+export async function partnerCommissionContext(
+  partnerId: string,
+  excludeProjectId?: string | null
+): Promise<CommissionContext> {
+  const [settings, partner, deals] = await Promise.all([
+    getSettings(),
+    one<{ rate_override: number | null }>('select rate_override::float8 as rate_override from partners where id = $1', [
+      partnerId,
+    ]),
+    q<ClosedDeal>(
+      `select value::float8 as value, closed_at
+         from projects
+        where partner_id = $1 and status = 'won' and ($2::uuid is null or id <> $2::uuid)
+        order by closed_at asc nulls last, created_at asc`,
+      [partnerId, excludeProjectId || null]
+    ),
+  ]);
+
+  return {
+    settings,
+    override: partner?.rate_override === null || partner?.rate_override === undefined ? null : Number(partner.rate_override),
+    closedDeals: deals.map((deal) => ({
+      value: deal.value === null ? null : Number(deal.value),
+      closed_at: (deal as ClosedDeal).closed_at ?? null,
+    })),
+  };
+}
+
+export async function partnerClosedDeals(partnerId: string): Promise<ClosedDeal[]> {
+  const deals = await q<ClosedDeal>(
+    `select value::float8 as value, closed_at
+       from projects
+      where partner_id = $1 and status = 'won'
+      order by closed_at asc nulls last, created_at asc`,
+    [partnerId]
+  );
+  return deals.map((deal) => ({
+    value: deal.value === null ? null : Number(deal.value),
+    closed_at: (deal as ClosedDeal).closed_at ?? null,
+  }));
+}
+
+export type ProjectFilters = {
+  partnerId?: string | null;
+  status?: string | null;
+  search?: string | null;
+  from?: string | null;
+  to?: string | null;
+};
+
+function projectWhere(filters: ProjectFilters): { clause: string; params: any[] } {
+  const where: string[] = [];
+  const params: any[] = [];
+
+  if (filters.partnerId) {
+    params.push(filters.partnerId);
+    where.push(`pr.partner_id = $${params.length}`);
+  }
+  if (filters.status && filters.status !== 'all') {
+    params.push(filters.status);
+    where.push(`pr.status = $${params.length}`);
+  }
+  if (filters.search) {
+    params.push(`%${filters.search.trim()}%`);
+    const n = params.length;
+    where.push(`(pr.title ilike $${n} or coalesce(l.name, '') ilike $${n} or p.name ilike $${n})`);
+  }
+  if (filters.from) {
+    params.push(filters.from);
+    where.push(`coalesce(pr.closed_at, pr.created_at) >= $${params.length}`);
+  }
+  if (filters.to) {
+    params.push(filters.to);
+    where.push(`coalesce(pr.closed_at, pr.created_at) <= $${params.length}`);
+  }
+
+  return { clause: where.length ? `where ${where.join(' and ')}` : '', params };
+}
+
+export async function countProjects(filters: ProjectFilters = {}): Promise<number> {
+  const { clause, params } = projectWhere(filters);
+  const row = await one<{ count: number }>(
+    `select count(*)::int as count
+       from projects pr
+       join partners p on p.id = pr.partner_id
+       left join leads l on l.id = pr.lead_id
+       ${clause}`,
+    params
+  );
+  return row?.count ?? 0;
+}
+
+export async function listProjects(filters: ProjectFilters & { limit?: number; offset?: number } = {}): Promise<ProjectRow[]> {
+  const { clause, params } = projectWhere(filters);
+  const limit = Math.min(Math.max(filters.limit ?? 25, 1), 100);
+  const offset = Math.max(filters.offset ?? 0, 0);
+  return q<ProjectRow>(
+    `${PROJECT_SELECT} ${clause} order by coalesce(pr.closed_at, pr.created_at) desc limit ${limit} offset ${offset}`,
+    params
+  );
+}
+
+export async function getProject(id: string): Promise<ProjectRow | null> {
+  return one<ProjectRow>(`${PROJECT_SELECT} where pr.id = $1`, [id]);
+}
+
+export async function projectsForLead(leadId: string): Promise<ProjectRow[]> {
+  return q<ProjectRow>(`${PROJECT_SELECT} where pr.lead_id = $1 order by pr.created_at desc`, [leadId]);
+}
+
+export type Metrics = {
+  leads: number;
+  fresh: number;
+  moved: number;
+  won: number;
+  lost: number;
+  projectsWon: number;
+  projectsOpen: number;
+  value: number;
+  commission: number;
+  conversion: number;
+  workRate: number;
+};
+
+function ratio(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}
+
+export async function partnerMetrics(
+  partnerId: string | null,
+  from?: string | null,
+  to?: string | null
+): Promise<Metrics> {
+  const leadParams: any[] = [];
+  const leadWhere: string[] = [];
+  if (partnerId) {
+    leadParams.push(partnerId);
+    leadWhere.push(`partner_id = $${leadParams.length}`);
+  }
+  if (from) {
+    leadParams.push(from);
+    leadWhere.push(`created_at >= $${leadParams.length}`);
+  }
+  if (to) {
+    leadParams.push(to);
+    leadWhere.push(`created_at <= $${leadParams.length}`);
+  }
+  const leadClause = leadWhere.length ? `where ${leadWhere.join(' and ')}` : '';
+
+  const projectParams: any[] = [];
+  const projectWhereParts: string[] = [];
+  if (partnerId) {
+    projectParams.push(partnerId);
+    projectWhereParts.push(`partner_id = $${projectParams.length}`);
+  }
+  const closedParts: string[] = [];
+  if (from) {
+    projectParams.push(from);
+    closedParts.push(`closed_at >= $${projectParams.length}`);
+  }
+  if (to) {
+    projectParams.push(to);
+    closedParts.push(`closed_at <= $${projectParams.length}`);
+  }
+  const closedFilter = closedParts.length ? closedParts.join(' and ') : 'true';
+  const projectClause = projectWhereParts.length ? `where ${projectWhereParts.join(' and ')}` : '';
+
+  const [leadStats, projectStats] = await Promise.all([
+    one<{ total: number; fresh: number; won: number; lost: number }>(
+      `select count(*)::int as total,
+              count(*) filter (where status = 'new')::int as fresh,
+              count(*) filter (where status = 'won')::int as won,
+              count(*) filter (where status = 'lost')::int as lost
+         from leads ${leadClause}`,
+      leadParams
+    ),
+    one<{ won: number; open: number; value: number | null; commission: number | null }>(
+      `select count(*) filter (where status = 'won' and ${closedFilter})::int as won,
+              count(*) filter (where status = 'open')::int as open,
+              coalesce(sum(value) filter (where status = 'won' and ${closedFilter}), 0)::float8 as value,
+              coalesce(sum(commission_amount) filter (where status = 'won' and ${closedFilter}), 0)::float8 as commission
+         from projects ${projectClause}`,
+      projectParams
+    ),
+  ]);
+
+  const leads = leadStats?.total ?? 0;
+  const won = leadStats?.won ?? 0;
+  const lost = leadStats?.lost ?? 0;
+  const fresh = leadStats?.fresh ?? 0;
+
+  return {
+    leads,
+    fresh,
+    moved: Math.max(0, leads - fresh),
+    won,
+    lost,
+    projectsWon: projectStats?.won ?? 0,
+    projectsOpen: projectStats?.open ?? 0,
+    value: Number(projectStats?.value ?? 0),
+    commission: Number(projectStats?.commission ?? 0),
+    conversion: ratio(won, leads),
+    workRate: ratio(Math.max(0, leads - fresh), leads),
+  };
+}
+
+export async function partnerCommissionSummary(partnerId: string) {
+  return one<{ won: number; value: number; commission: number }>(
+    `select count(*) filter (where status = 'won')::int as won,
+            coalesce(sum(value) filter (where status = 'won'), 0)::float8 as value,
+            coalesce(sum(commission_amount) filter (where status = 'won'), 0)::float8 as commission
+       from projects where partner_id = $1`,
+    [partnerId]
+  );
+}
+
+export async function leadById(id: string) {
+  return one<{
+    id: string;
+    partner_id: string;
+    partner_name: string;
+    partner_code: string;
+    name: string;
+    phone: string;
+    description: string;
+    status: string;
+    created_at: string;
+  }>(
+    `select l.id, l.partner_id, p.name as partner_name, p.code as partner_code,
+            l.name, l.phone, l.description, l.status, l.created_at
+       from leads l join partners p on p.id = l.partner_id
+      where l.id = $1`,
+    [id]
+  );
+}
+
+export async function updateSettings(input: CommissionSettings): Promise<void> {
+  const settings = normalizeSettings(input);
+  await q(
+    `update settings set welcome_deals = $1, welcome_rate = $2, base_rate = $3, plans = $4::jsonb,
+            currency = $5, inactivity_months = $6, updated_at = now()
+      where id = 1`,
+    [
+      settings.welcome_deals,
+      settings.welcome_rate,
+      settings.base_rate,
+      JSON.stringify(settings.plans),
+      settings.currency,
+      settings.inactivity_months,
+    ]
+  );
+}

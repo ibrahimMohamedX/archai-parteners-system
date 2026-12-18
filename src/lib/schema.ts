@@ -38,4 +38,45 @@ create index if not exists users_partner_idx on users (partner_id);
 create index if not exists leads_status_idx on leads (status);
 create index if not exists leads_partner_created_idx on leads (partner_id, created_at desc);
 create index if not exists partners_active_idx on partners (active);
+
+-- ---------- commissions & projects ----------
+alter table partners add column if not exists rate_override numeric(5, 2);
+
+create table if not exists settings (
+  id int primary key default 1,
+  currency text not null default 'EGP',
+  welcome_deals int not null default 3,
+  welcome_rate numeric(5, 2) not null default 10,
+  base_rate numeric(5, 2) not null default 5,
+  plans jsonb,
+  inactivity_months int not null default 2,
+  updated_at timestamptz not null default now()
+);
+
+alter table settings add column if not exists welcome_deals int not null default 3;
+alter table settings add column if not exists welcome_rate numeric(5, 2) not null default 10;
+alter table settings add column if not exists base_rate numeric(5, 2) not null default 5;
+alter table settings add column if not exists plans jsonb;
+alter table settings add column if not exists inactivity_months int not null default 2;
+
+insert into settings (id) values (1) on conflict (id) do nothing;
+
+create table if not exists projects (
+  id uuid primary key default gen_random_uuid(),
+  partner_id uuid not null references partners(id) on delete cascade,
+  lead_id uuid references leads(id) on delete set null,
+  title text not null default '',
+  value numeric(12, 2),
+  status text not null default 'open' check (status in ('open', 'won', 'lost')),
+  closed_at timestamptz,
+  rate_applied numeric(5, 2),
+  commission_amount numeric(12, 2),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists projects_partner_idx on projects (partner_id);
+create index if not exists projects_lead_idx on projects (lead_id);
+create index if not exists projects_status_idx on projects (status);
+create index if not exists projects_closed_idx on projects (closed_at desc);
+create index if not exists projects_partner_closed_idx on projects (partner_id, closed_at desc);
 `;
