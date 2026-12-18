@@ -3,6 +3,7 @@ import { getMessages } from '@/lib/i18n-server';
 import { listLeads, listPartners } from '@/lib/queries';
 import { LeadTable } from '@/components/lead-table';
 import { LeadFilters } from '@/components/filters';
+import { ManualLead } from '@/components/manual-lead';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,7 @@ export default async function LeadsPage({
           <h1 style={{ marginTop: 8 }}>{m.dash.leads}</h1>
           <p>{isAdmin ? m.dash.overviewSub : m.dash.linkHint}</p>
         </div>
+        {isAdmin ? <ManualLead m={m} partners={partners.map((p) => ({ id: p.id, name: p.name }))} /> : null}
       </div>
 
       {isAdmin ? (

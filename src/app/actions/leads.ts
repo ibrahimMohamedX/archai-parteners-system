@@ -75,3 +75,34 @@ export async function updateLeadStatusAction(formData: FormData): Promise<void> 
   revalidatePath('/dashboard');
   revalidatePath('/dashboard/leads');
 }
+
+export type ManualLeadState = { ok?: boolean; error?: string } | null;
+
+export async function createManualLeadAction(_prev: ManualLeadState, formData: FormData): Promise<ManualLeadState> {
+  await requireAdmin();
+  const { m } = await getMessages();
+
+  const partnerId = String(formData.get('partner_id') || '');
+  const name = String(formData.get('name') || '').trim().slice(0, 80);
+  const phone = normalizePhone(String(formData.get('phone') || ''));
+  const description = String(formData.get('description') || '').trim().slice(0, 600);
+
+  if (name.length < 2) return { error: m.lead.errName };
+  if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
+  if (!partnerId) return { error: m.lead.errPartner };
+
+  try {
+    await q('insert into leads (partner_id, name, phone, description) values ($1, $2, $3, $4)', [
+      partnerId,
+      name,
+      phone,
+      description,
+    ]);
+  } catch {
+    return { error: m.lead.errGeneric };
+  }
+
+  revalidatePath('/dashboard/leads');
+  revalidatePath('/dashboard');
+  return { ok: true };
+}

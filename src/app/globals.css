@@ -384,7 +384,7 @@ html[dir='rtl'] .referrer { padding: 6px 6px 6px 14px; }
 .wa-btn:hover { background: #1fbe5b; }
 
 /* ============ dashboard ============ */
-.shell { display: grid; grid-template-columns: 264px 1fr; min-height: 100vh; background: var(--bg); }
+.shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; background: var(--bg); }
 .sidebar {
   border-inline-end: 1px solid var(--border); background: var(--surface);
   padding: 22px 18px; display: flex; flex-direction: column; gap: 26px;
@@ -431,7 +431,7 @@ html[dir='rtl'] .referrer { padding: 6px 6px 6px 14px; }
 }
 .seg button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
 
-.content { padding: 28px; display: flex; flex-direction: column; gap: 22px; max-width: 1180px; width: 100%; }
+.content { padding: 28px; display: flex; flex-direction: column; gap: 22px; max-width: 1180px; width: 100%; min-width: 0; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page-head h1 { font-size: 26px; }
 .page-head p { color: var(--muted); font-size: 14px; margin-top: 4px; }
@@ -623,8 +623,8 @@ tbody tr:hover { background: var(--surface-2); }
   * { animation: none !important; transition: none !important; }
 }
 
-.split { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; align-items: start; }
-@media (max-width: 1080px) { .split { grid-template-columns: 1fr; } }
+.split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1600px) { .split { grid-template-columns: minmax(0, 1fr); } }
 html[dir='rtl'] .rtl-flip { transform: scaleX(-1); }
 .mini-list { display: flex; flex-direction: column; }
 .mini-row { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); }
@@ -713,3 +713,7 @@ tbody td .mono { white-space: nowrap; }
 .cell-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 td[data-label] > .muted { white-space: nowrap; }
 .copy-box code, .copy-box span { font-family: var(--mono); font-size: 13px; }
+
+/* overflow guards: grid/flex children must be allowed to shrink below their content */
+.main, .content > *, .split > *, .stat-grid > *, .stat, .table-card, .table-wrap, .partner-grid > * { min-width: 0; }
+@media (max-width: 960px) { .shell { grid-template-columns: minmax(0, 1fr); } }
