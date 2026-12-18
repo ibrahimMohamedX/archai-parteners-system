@@ -9,6 +9,8 @@ import { normalizePhone } from '@/lib/codes';
 import { rateLimit } from '@/lib/rate-limit';
 import { buildLeadMessage, whatsappLink } from '@/lib/whatsapp';
 import { LEAD_STATUSES, type LeadStatus } from '@/lib/types';
+import { commissionAmount, rateForDeal } from '@/lib/commission';
+import { partnerCommissionContext } from '@/lib/projects';
 
 export type LeadFormState = {
   error?: string;
@@ -72,10 +74,52 @@ export async function updateLeadStatusAction(formData: FormData): Promise<void> 
   await requireAdmin();
   const id = String(formData.get('id') || '');
   const status = String(formData.get('status') || '') as LeadStatus;
+  const rawValue = String(formData.get('value') || '').trim();
   if (!id || !LEAD_STATUSES.includes(status)) return;
+
+  const lead = await one<{ id: string; partner_id: string; name: string }>(
+    'select id, partner_id, name from leads where id = $1',
+    [id]
+  );
+  if (!lead) return;
+
   await q('update leads set status = $1 where id = $2', [status, id]);
+
+  if (status === 'won') {
+    const parsed = rawValue ? Number(rawValue.replace(/,/g, '')) : null;
+    const value = parsed !== null && Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 100) / 100 : null;
+    const existing = await one<{ id: string; rate_applied: number | null }>(
+      'select id, rate_applied::float8 as rate_applied from projects where lead_id = $1 order by created_at asc limit 1',
+      [lead.id]
+    );
+
+    if (!existing) {
+      const created = await one<{ id: string }>(
+        `insert into projects (partner_id, lead_id, title, value, status, closed_at)
+         values ($1, $2, $3, $4, 'won', now()) returning id`,
+        [lead.partner_id, lead.id, lead.name, value]
+      );
+      if (created) {
+        const context = await partnerCommissionContext(lead.partner_id, created.id);
+        const { rate } = rateForDeal(context, value);
+        await q('update projects set rate_applied = $1, commission_amount = $2 where id = $3', [
+          rate,
+          commissionAmount(value, rate),
+          created.id,
+        ]);
+      }
+    } else if (rawValue) {
+      await q('update projects set value = $1, commission_amount = round($1 * coalesce(rate_applied, 0)) / 100 where id = $2', [
+        value,
+        existing.id,
+      ]);
+    }
+  }
+
   revalidatePath('/dashboard');
   revalidatePath('/dashboard/leads');
+  revalidatePath('/dashboard/projects');
+  if (id) revalidatePath(`/dashboard/leads/${id}`);
 }
 
 export type ManualLeadState = { ok?: boolean; error?: string } | null;

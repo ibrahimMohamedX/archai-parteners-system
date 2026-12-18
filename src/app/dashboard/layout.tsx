@@ -19,10 +19,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const items: NavItem[] = [
     { href: '/dashboard', label: m.dash.overview, icon: 'overview' },
     { href: '/dashboard/leads', label: m.dash.leads, icon: 'leads' },
+    { href: '/dashboard/projects', label: m.dash.projects, icon: 'projects' },
     ...(isAdmin
       ? ([
           { href: '/dashboard/partners', label: m.dash.partners, icon: 'partners' },
           { href: '/dashboard/team', label: m.dash.team, icon: 'team' },
+          { href: '/dashboard/settings', label: m.dash.settings, icon: 'settings' },
         ] as NavItem[])
       : []),
   ];

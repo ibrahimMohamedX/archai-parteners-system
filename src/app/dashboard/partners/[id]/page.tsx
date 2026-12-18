@@ -1,12 +1,15 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, MessageCircle, Pause, Play, QrCode, TrendingUp, Users } from 'lucide-react';
+import { ArrowRight, MessageCircle, Pause, Play, QrCode, Users } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { countLeads, getPartnerWithStats, listLeads } from '@/lib/queries';
+import { listProjects, partnerCommissionContext, partnerCommissionSummary, partnerMetrics } from '@/lib/projects';
+import { rateForDeal } from '@/lib/commission';
 import { togglePartnerAction } from '@/app/actions/partners';
 import { CopyButton } from '@/components/copy-button';
 import { PartnerCardActions } from '@/components/partner-card-actions';
+import { OverrideForm } from '@/components/override-form';
 import { LeadTable } from '@/components/lead-table';
 import { ShareLink } from '@/components/share-link';
 import { formatDate, formatNumber, initials } from '@/lib/format';
@@ -14,17 +17,43 @@ import { siteOrigin } from '@/lib/origin';
 
 export const dynamic = 'force-dynamic';
 
-export default async function PartnerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PartnerDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string; to?: string }>;
+}) {
   await requireAdmin();
   const { id } = await params;
+  const query = await searchParams;
   const partner = await getPartnerWithStats(id);
   if (!partner) notFound();
 
   const { locale, m } = await getMessages();
   const siteUrl = await siteOrigin();
-  const leads = await listLeads({ partnerId: partner.id, limit: 20 });
-  const totalLeads = await countLeads({ partnerId: partner.id });
-  const conversion = totalLeads ? Math.round((partner.won_count / totalLeads) * 100) : 0;
+  const from = query.from ? `${query.from}T00:00:00` : null;
+  const to = query.to ? `${query.to}T23:59:59.999` : null;
+
+  const [leads, totalLeads, metrics, context, summary, projects] = await Promise.all([
+    listLeads({ partnerId: partner.id, limit: 20 }),
+    countLeads({ partnerId: partner.id }),
+    partnerMetrics(partner.id, from, to),
+    partnerCommissionContext(partner.id),
+    partnerCommissionSummary(partner.id),
+    listProjects({ partnerId: partner.id, limit: 10 }),
+  ]);
+
+  const nextRate = rateForDeal(context);
+  const remaining = nextRate.dealsLeft;
+  const closedCount = context.closedDeals.length;
+  const closedValue = context.closedDeals.reduce((sum, deal) => sum + (deal.value ?? 0), 0);
+  const cycleTarget = context.settings.target_type === 'deals' ? context.settings.target_deals : context.settings.target_amount;
+  const targetPercent =
+    cycleTarget && cycleTarget > 0
+      ? Math.min(100, Math.round(((nextRate.cyclePosition + 1) / cycleTarget) * 100))
+      : null;
+  const currency = context.settings.currency;
 
   return (
     <>
@@ -64,6 +93,99 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
               leads_count: partner.leads_count,
             }}
           />
+        </div>
+      </div>
+
+      <form className="toolbar" method="get" action={`/dashboard/partners/${partner.id}`}>
+        <div className="field" style={{ gap: 4 }}>
+          <label htmlFor="pd-from">{m.metrics.from}</label>
+          <input id="pd-from" name="from" type="date" className="input" style={{ width: 'auto' }} defaultValue={query.from || ''} dir="ltr" />
+        </div>
+        <div className="field" style={{ gap: 4 }}>
+          <label htmlFor="pd-to">{m.metrics.to}</label>
+          <input id="pd-to" name="to" type="date" className="input" style={{ width: 'auto' }} defaultValue={query.to || ''} dir="ltr" />
+        </div>
+        <button className="btn btn-ghost btn-sm" type="submit">
+          {m.metrics.apply}
+        </button>
+        {query.from || query.to ? (
+          <Link className="btn btn-ghost btn-sm" href={`/dashboard/partners/${partner.id}`}>
+            {m.metrics.allTime}
+          </Link>
+        ) : null}
+      </form>
+
+      <div className="stat-grid">
+        <div className="stat">
+          <div className="stat-top">
+            <span>{m.metrics.leadsCount}</span>
+            <span className="stat-icon">
+              <Users size={16} />
+            </span>
+          </div>
+          <strong>{formatNumber(metrics.leads, locale)}</strong>
+        </div>
+        <div className="stat">
+          <div className="stat-top">
+            <span>{m.metrics.conversion}</span>
+          </div>
+          <strong>{formatNumber(metrics.conversion, locale)}%</strong>
+          <small>
+            {m.metrics.wonDeals}: {formatNumber(metrics.won, locale)}
+          </small>
+        </div>
+        <div className="stat">
+          <div className="stat-top">
+            <span>{m.metrics.workRate}</span>
+          </div>
+          <strong>{formatNumber(metrics.workRate, locale)}%</strong>
+        </div>
+        <div className="stat">
+          <div className="stat-top">
+            <span>{m.projects.currentRate}</span>
+          </div>
+          <strong dir="ltr">{formatNumber(nextRate.rate, locale)}%</strong>
+          <small>
+            {context.override !== null
+              ? m.projects.overrideActive
+              : remaining > 0
+                ? m.projects.remaining.replace('{n}', String(remaining))
+                : m.projects.onBase}
+          </small>
+        </div>
+        <div className="stat">
+          <div className="stat-top">
+            <span>{m.projects.totalValue}</span>
+          </div>
+          <strong>{formatNumber(summary?.value ?? 0, locale)}</strong>
+          <small>{currency}</small>
+        </div>
+        <div className="stat">
+          <div className="stat-top">
+            <span>{m.projects.totalCommission}</span>
+          </div>
+          <strong>{formatNumber(summary?.commission ?? 0, locale)}</strong>
+          <small>{currency}</small>
+        </div>
+        <div className="stat">
+          <div className="stat-top">
+            <span>{m.metrics.projects}</span>
+          </div>
+          <strong>{formatNumber(summary?.won ?? 0, locale)}</strong>
+          <small>
+            {m.metrics.openProjects}: {formatNumber(metrics.projectsOpen, locale)}
+          </small>
+        </div>
+        <div className="stat">
+          <div className="stat-top">
+            <span>{m.projects.targetProgress}</span>
+          </div>
+          <strong>{targetPercent === null ? '—' : `${formatNumber(targetPercent, locale)}%`}</strong>
+          <small>
+            {cycleTarget === null
+              ? m.projects.noTarget
+              : `${formatNumber(nextRate.cyclePosition + 1, locale)} / ${formatNumber(Number(cycleTarget), locale)}`}
+          </small>
         </div>
       </div>
 
@@ -120,45 +242,42 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
             <span className="muted">{m.dash.memberSince}</span>
             <span>{formatDate(partner.created_at, locale)}</span>
           </div>
+
+          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span className="form-note">
+              {m.projects.rulesSummary
+                .replace('{first}', String(context.settings.first_deals))
+                .replace('{firstRate}', String(context.settings.first_rate))
+                .replace('{baseRate}', String(context.settings.base_rate))}
+              {context.settings.target_type === 'deals' && context.settings.target_deals
+                ? ` · ${m.projects.cycleSummary.replace('{target}', String(context.settings.target_deals))}`
+                : ''}
+            </span>
+            <OverrideForm m={m} partnerId={partner.id} override={context.override} />
+          </div>
         </section>
 
-        <section className="stat-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-          <div className="stat">
-            <div className="stat-top">
-              <span>{m.dash.totalLeads}</span>
-              <span className="stat-icon">
-                <Users size={16} />
-              </span>
-            </div>
-            <strong>{formatNumber(totalLeads, locale)}</strong>
+        <section className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="panel-head">
+            <h2 style={{ fontSize: 16 }}>{m.projects.title}</h2>
+            <Link className="btn btn-ghost btn-sm" href={`/dashboard/projects?partner=${partner.id}`}>
+              {m.dash.viewAll}
+            </Link>
           </div>
-          <div className="stat">
-            <div className="stat-top">
-              <span>{m.dash.wonDeals}</span>
-              <span className="stat-icon">
-                <TrendingUp size={16} />
-              </span>
-            </div>
-            <strong>{formatNumber(partner.won_count, locale)}</strong>
-          </div>
-          <div className="stat">
-            <div className="stat-top">
-              <span>{m.dash.conversion}</span>
-              <span className="stat-icon">
-                <TrendingUp size={16} />
-              </span>
-            </div>
-            <strong>{formatNumber(conversion, locale)}%</strong>
-          </div>
-          <div className="stat">
-            <div className="stat-top">
-              <span>{m.dash.newLeads}</span>
-              <span className="stat-icon">
-                <Users size={16} />
-              </span>
-            </div>
-            <strong>{formatNumber(leads.filter((lead) => lead.status === 'new').length, locale)}</strong>
-          </div>
+          {projects.length ? (
+            projects.map((project) => (
+              <div className="created-row" key={project.id}>
+                <Link href={`/dashboard/projects/${project.id}`}>{project.title}</Link>
+                <span className="mono" dir="ltr">
+                  {project.value === null ? m.projects.noValue : formatNumber(project.value, locale)}
+                  {' · '}
+                  {project.rate_applied === null ? '—' : `${formatNumber(project.rate_applied, locale)}%`}
+                </span>
+              </div>
+            ))
+          ) : (
+            <span className="form-note">{m.projects.emptyBody}</span>
+          )}
         </section>
       </div>
 

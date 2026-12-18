@@ -54,7 +54,7 @@ export function LeadTable({
                       <span className="avatar">{initials(lead.name)}</span>
                       <span>
                         <b>
-                          {lead.name}
+                          <a href={`/dashboard/leads/${lead.id}`}>{lead.name}</a>
                           {lead.duplicate ? (
                             <span className="pill pill-muted" style={{ marginInlineStart: 8, height: 20, fontSize: 10 }}>
                               {m.dash.duplicate}
@@ -83,7 +83,7 @@ export function LeadTable({
                   </td>
                   <td data-label={m.dash.tableStatus}>
                     {isAdmin ? (
-                      <LeadStatusSelect id={lead.id} status={lead.status} labels={statusLabels} />
+                      <LeadStatusSelect id={lead.id} status={lead.status} labels={statusLabels} m={m} />
                     ) : (
                       <span className={`pill status-${lead.status}`} style={{ border: '1px solid', height: 26 }}>
                         <span className="pill-dot" />
