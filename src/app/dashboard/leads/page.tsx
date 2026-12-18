@@ -1,0 +1,50 @@
+import { requireUser } from '@/lib/auth';
+import { getMessages } from '@/lib/i18n-server';
+import { listLeads, listPartners } from '@/lib/queries';
+import { LeadTable } from '@/components/lead-table';
+import { LeadFilters } from '@/components/filters';
+
+export const dynamic = 'force-dynamic';
+
+export default async function LeadsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; partner?: string; q?: string }>;
+}) {
+  const user = await requireUser();
+  const params = await searchParams;
+  const { locale, m } = await getMessages();
+  const isAdmin = user.role === 'admin';
+
+  const partnerFilter = isAdmin && params.partner && params.partner !== 'all' ? params.partner : null;
+  const partnerId = isAdmin ? partnerFilter : user.partnerId;
+
+  const [leads, partners] = await Promise.all([
+    listLeads({ partnerId, status: params.status, search: params.q }),
+    isAdmin ? listPartners() : Promise.resolve([]),
+  ]);
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">{m.dash.leads}</span>
+          <h1 style={{ marginTop: 8 }}>{m.dash.leads}</h1>
+          <p>{isAdmin ? m.dash.overviewSub : m.dash.linkHint}</p>
+        </div>
+      </div>
+
+      {isAdmin ? (
+        <LeadFilters
+          statusLabels={m.status}
+          partnerOptions={partners.map((partner) => ({ id: partner.id, name: partner.name }))}
+          allStatuses={m.dash.filterAll}
+          allPartners={m.dash.filterPartner}
+          searchPlaceholder={m.dash.search}
+        />
+      ) : null}
+
+      <LeadTable leads={leads} locale={locale} m={m} isAdmin={isAdmin} />
+    </>
+  );
+}
