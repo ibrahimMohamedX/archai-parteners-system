@@ -384,7 +384,7 @@ html[dir='rtl'] .referrer { padding: 6px 6px 6px 14px; }
 .wa-btn:hover { background: #1fbe5b; }
 
 /* ============ dashboard ============ */
-.shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; background: var(--bg); }
+.shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); align-content: start; min-height: 100vh; background: var(--bg); }
 .sidebar {
   border-inline-end: 1px solid var(--border); background: var(--surface);
   padding: 22px 18px; display: flex; flex-direction: column; gap: 26px;
