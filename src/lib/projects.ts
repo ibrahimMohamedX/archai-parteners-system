@@ -46,11 +46,13 @@ type SettingsDbRow = {
   base_rate: number | null;
   plans: Plan[] | null;
   currency: string;
+  inactivity_months: number | null;
 };
 
 export async function getSettings(): Promise<CommissionSettings> {
   const row = await one<SettingsDbRow>(
-    `select welcome_deals, welcome_rate::float8 as welcome_rate, base_rate::float8 as base_rate, plans, currency
+    `select welcome_deals, welcome_rate::float8 as welcome_rate, base_rate::float8 as base_rate, plans, currency,
+            inactivity_months
        from settings where id = 1`
   );
   if (!row) return normalizeSettings(DEFAULT_SETTINGS);
@@ -61,6 +63,7 @@ export async function getSettings(): Promise<CommissionSettings> {
     base_rate: Number(row.base_rate ?? DEFAULT_SETTINGS.base_rate),
     plans: Array.isArray(row.plans) ? (row.plans as Plan[]) : DEFAULT_PLANS,
     currency: row.currency || 'EGP',
+    inactivity_months: Number(row.inactivity_months ?? DEFAULT_SETTINGS.inactivity_months),
   });
 }
 
@@ -304,8 +307,15 @@ export async function updateSettings(input: CommissionSettings): Promise<void> {
   const settings = normalizeSettings(input);
   await q(
     `update settings set welcome_deals = $1, welcome_rate = $2, base_rate = $3, plans = $4::jsonb,
-            currency = $5, updated_at = now()
+            currency = $5, inactivity_months = $6, updated_at = now()
       where id = 1`,
-    [settings.welcome_deals, settings.welcome_rate, settings.base_rate, JSON.stringify(settings.plans), settings.currency]
+    [
+      settings.welcome_deals,
+      settings.welcome_rate,
+      settings.base_rate,
+      JSON.stringify(settings.plans),
+      settings.currency,
+      settings.inactivity_months,
+    ]
   );
 }

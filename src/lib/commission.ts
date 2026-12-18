@@ -6,6 +6,7 @@ export type CommissionSettings = {
   base_rate: number;
   plans: Plan[];
   currency: string;
+  inactivity_months: number;
 };
 
 export const DEFAULT_PLANS: Plan[] = [
@@ -20,6 +21,7 @@ export const DEFAULT_SETTINGS: CommissionSettings = {
   base_rate: 5,
   plans: DEFAULT_PLANS,
   currency: 'EGP',
+  inactivity_months: 2,
 };
 
 export type ClosedDeal = { value: number | null; closed_at?: string | null };
@@ -31,7 +33,7 @@ export type CommissionContext = {
   now?: Date;
 };
 
-export type RateKind = 'override' | 'welcome' | 'plan' | 'base';
+export type RateKind = 'override' | 'welcome' | 'plan' | 'base' | 'inactive';
 
 export type RateResult = {
   rate: number;
@@ -50,6 +52,8 @@ export type RateResult = {
   welcomeLeft: number;
   /** Deals closed last month, which set this month's plan. */
   lastMonthDeals: number;
+  /** True when the partner closed nothing for the whole inactivity window. */
+  inactive: boolean;
 };
 
 export const BUSINESS_TIMEZONE = 'Africa/Cairo';
@@ -83,6 +87,7 @@ export function normalizeSettings(settings: CommissionSettings): CommissionSetti
     base_rate: Math.min(100, Math.max(0, num(settings.base_rate) ?? DEFAULT_SETTINGS.base_rate)),
     plans: normalizePlans(settings.plans),
     currency: (settings.currency || 'EGP').toUpperCase().slice(0, 6),
+    inactivity_months: Math.max(0, Math.trunc(num(settings.inactivity_months) ?? DEFAULT_SETTINGS.inactivity_months)),
   };
 }
 
@@ -150,11 +155,27 @@ export function rateForDeal(context: CommissionContext): RateResult {
     monthTarget && monthTarget > 0 ? Math.min(100, Math.round((monthDeals / monthTarget) * 100)) : null;
   const welcomeLeft = Math.max(0, settings.welcome_deals - closedDeals.length);
 
-  const base = { plan, nextPlan, monthDeals, monthTarget, monthPercent, welcomeLeft, lastMonthDeals };
+  // Nothing closed for the whole inactivity window: the partner drops to the base rate.
+  let inactive = false;
+  if (settings.inactivity_months > 0 && closedDeals.length > 0) {
+    let key = currentMonth;
+    let quiet = true;
+    for (let i = 0; i < settings.inactivity_months; i += 1) {
+      key = previousMonthKey(key);
+      if (closedInMonth(closedDeals, key) > 0) {
+        quiet = false;
+        break;
+      }
+    }
+    inactive = quiet;
+  }
+
+  const base = { plan, nextPlan, monthDeals, monthTarget, monthPercent, welcomeLeft, lastMonthDeals, inactive };
 
   const override = num(context.override);
   if (override !== null) return { ...base, rate: override, kind: 'override' };
   if (welcomeLeft > 0) return { ...base, rate: settings.welcome_rate, kind: 'welcome' };
+  if (inactive) return { ...base, rate: settings.base_rate, kind: 'inactive' };
   if (plan) return { ...base, rate: plan.rate, kind: 'plan' };
   return { ...base, rate: settings.base_rate, kind: 'base' };
 }

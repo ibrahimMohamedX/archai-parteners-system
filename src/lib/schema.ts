@@ -49,6 +49,7 @@ create table if not exists settings (
   welcome_rate numeric(5, 2) not null default 10,
   base_rate numeric(5, 2) not null default 5,
   plans jsonb,
+  inactivity_months int not null default 2,
   updated_at timestamptz not null default now()
 );
 
@@ -56,6 +57,7 @@ alter table settings add column if not exists welcome_deals int not null default
 alter table settings add column if not exists welcome_rate numeric(5, 2) not null default 10;
 alter table settings add column if not exists base_rate numeric(5, 2) not null default 5;
 alter table settings add column if not exists plans jsonb;
+alter table settings add column if not exists inactivity_months int not null default 2;
 
 insert into settings (id) values (1) on conflict (id) do nothing;
 

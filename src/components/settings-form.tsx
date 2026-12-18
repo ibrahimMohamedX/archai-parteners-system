@@ -69,6 +69,18 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
           <label htmlFor="s-currency">{m.projects.currency}</label>
           <input id="s-currency" name="currency" className="input" dir="ltr" defaultValue={settings.currency} maxLength={6} />
         </div>
+        <div className="field">
+          <label htmlFor="s-inactivity">{m.projects.inactivityMonths}</label>
+          <input
+            id="s-inactivity"
+            name="inactivity_months"
+            className="input"
+            inputMode="numeric"
+            dir="ltr"
+            defaultValue={String(settings.inactivity_months)}
+          />
+          <span className="form-note">{m.projects.inactivityHint}</span>
+        </div>
       </div>
 
       <div className="field">

@@ -146,6 +146,8 @@ export default async function PartnerDetailPage({
           <small>
             {context.override !== null
               ? m.projects.overrideActive
+              : nextRate.kind === 'inactive'
+                ? m.projects.inactiveNote.replace('{n}', formatNumber(settings.inactivity_months, locale))
               : nextRate.kind === 'welcome'
                 ? m.projects.welcomeLeft
                     .replace('{n}', formatNumber(nextRate.welcomeLeft, locale))

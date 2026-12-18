@@ -55,6 +55,14 @@ export default async function SettingsPage() {
               </div>
             ))}
           </div>
+          {settings.inactivity_months > 0 ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 14 }}>
+              <span className="muted">
+                {m.projects.inactivityRow.replace('{n}', formatNumber(settings.inactivity_months, locale))}
+              </span>
+              <b dir="ltr">{formatNumber(settings.base_rate, locale)}%</b>
+            </div>
+          ) : null}
           <p style={{ fontSize: 14, color: 'var(--muted)' }}>{m.projects.monthlyNote}</p>
         </section>
 

@@ -116,6 +116,11 @@ export default async function OverviewPage() {
             <small>
               {commissionContext.override !== null
                 ? m.projects.overrideActive
+                : myRate?.kind === 'inactive'
+                  ? m.projects.inactiveNote.replace(
+                      '{n}',
+                      formatNumber(commissionContext.settings.inactivity_months, locale)
+                    )
                 : myRate?.kind === 'welcome'
                   ? m.projects.welcomeLeft
                       .replace('{n}', formatNumber(myRate.welcomeLeft, locale))

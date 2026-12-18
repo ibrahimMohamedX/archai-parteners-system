@@ -169,12 +169,18 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
   if (!Number.isFinite(welcomeRate) || welcomeRate < 0 || welcomeRate > 100) return { error: m.projects.errSettings };
   if (!Number.isFinite(baseRate) || baseRate < 0 || baseRate > 100) return { error: m.projects.errSettings };
 
+  const inactivityMonths = Number(String(formData.get('inactivity_months') || '2').trim() || '2');
+  if (!Number.isFinite(inactivityMonths) || inactivityMonths < 0 || inactivityMonths > 24) {
+    return { error: m.projects.errSettings };
+  }
+
   await updateSettings({
     welcome_deals: Math.trunc(welcomeDeals),
     welcome_rate: welcomeRate,
     base_rate: baseRate,
     plans: parsedPlans,
     currency,
+    inactivity_months: Math.trunc(inactivityMonths),
   });
 
   revalidatePath('/dashboard/settings');
