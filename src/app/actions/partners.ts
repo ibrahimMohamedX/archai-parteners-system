@@ -10,6 +10,7 @@ export type PartnerFormState = {
   ok?: boolean;
   error?: string;
   partner?: { id: string; name: string; code: string };
+  loginEmail?: string | null;
   loginPassword?: string | null;
 } | null;
 
@@ -42,26 +43,26 @@ export async function createPartnerAction(
   }
   if (!partner) return { error: m.common.error };
 
-  let loginPassword: string | null = null;
-  if (email) {
-    loginPassword = passwordInput.length >= 8 ? passwordInput : tempPassword();
-    try {
-      await q('insert into users (email, password_hash, name, role, partner_id) values ($1, $2, $3, $4, $5)', [
-        email,
-        hashPassword(loginPassword),
-        name,
-        'partner',
-        partner.id,
-      ]);
-    } catch {
-      return { error: m.common.errEmailTaken, partner };
-    }
+  // Every partner gets a login, so the admin can hand over credentials right away.
+  const loginEmail = email || `${code}@archai.partners`;
+  const loginPassword = passwordInput.length >= 8 ? passwordInput : tempPassword();
+
+  try {
+    await q('insert into users (email, password_hash, name, role, partner_id) values ($1, $2, $3, $4, $5)', [
+      loginEmail,
+      hashPassword(loginPassword),
+      name,
+      'partner',
+      partner.id,
+    ]);
+  } catch {
+    return { error: m.common.errEmailTaken, partner };
   }
 
   revalidatePath('/dashboard/partners');
   revalidatePath('/dashboard');
 
-  return { ok: true, partner, loginPassword };
+  return { ok: true, partner, loginEmail, loginPassword };
 }
 
 export async function togglePartnerAction(formData: FormData): Promise<void> {

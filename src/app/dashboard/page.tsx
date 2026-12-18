@@ -8,7 +8,6 @@ import { getMessages } from '@/lib/i18n-server';
 import { getPartnerById, getStats, listLeads, topPartners } from '@/lib/queries';
 import { formatNumber, initials } from '@/lib/format';
 import { siteOrigin } from '@/lib/origin';
-import { qrDataUrl } from '@/lib/qr';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +25,7 @@ export default async function OverviewPage() {
   ]);
 
   const siteUrl = await siteOrigin();
-  const qr = partner ? await qrDataUrl(`${siteUrl}/r/${partner.code}`) : null;
+  const qr = partner ? `/api/qr/${partner.code}` : null;
 
   const hour = new Date().getHours();
   const greeting = (hour < 12 ? m.dash.greetingMorning : m.dash.greetingEvening).replace(
@@ -123,7 +122,7 @@ export default async function OverviewPage() {
               />
             </span>
             <div className="link-actions">
-              <a className="btn btn-qr btn-sm" href={qr ?? '#'} download={`archai-partner-${partner.code}.png`}>
+              <a className="btn btn-qr btn-sm" href={qr ?? '#'} download={`archai-partner-${partner.code}.png`} target="_blank" rel="noopener">
                 <QrCode size={15} />
                 {m.dash.downloadQr}
               </a>
@@ -131,7 +130,7 @@ export default async function OverviewPage() {
           </div>
           <div className="qr-frame">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr ?? ''} alt={`QR ${partner.code.toUpperCase()}`} width={132} height={132} />
+            <img src={qr ?? ''} alt={`QR ${partner.code.toUpperCase()}`} width={132} height={132} decoding="async" />
             <small>{m.dash.qrHint}</small>
           </div>
         </div>

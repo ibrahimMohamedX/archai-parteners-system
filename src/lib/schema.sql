@@ -35,3 +35,6 @@ create index if not exists leads_partner_idx on leads (partner_id);
 create index if not exists leads_created_idx on leads (created_at desc);
 create index if not exists leads_phone_idx on leads (phone);
 create index if not exists users_partner_idx on users (partner_id);
+create index if not exists leads_status_idx on leads (status);
+create index if not exists leads_partner_created_idx on leads (partner_id, created_at desc);
+create index if not exists partners_active_idx on partners (active);

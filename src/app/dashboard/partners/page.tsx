@@ -1,21 +1,27 @@
-import { Pause, Play, Trash2 } from 'lucide-react';
+import { Pause, Play, QrCode, Trash2 } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
-import { listPartners } from '@/lib/queries';
+import { listPartnersPage } from '@/lib/queries';
 import { AddPartner } from '@/components/admin-forms';
 import { CopyButton } from '@/components/copy-button';
 import { ConfirmButton } from '@/components/confirm-button';
 import { ShareLink } from '@/components/share-link';
 import { deletePartnerAction, togglePartnerAction } from '@/app/actions/partners';
 import { formatNumber, initials } from '@/lib/format';
+import Link from 'next/link';
+import { siteOrigin } from '@/lib/origin';
 
 export const dynamic = 'force-dynamic';
 
-export default async function PartnersPage() {
+export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireAdmin();
+  const params = await searchParams;
   const { locale, m } = await getMessages();
-  const partners = await listPartners();
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+  const page = Math.max(1, Number(params.page || '1') || 1);
+  const perPage = 24;
+  const { rows: partners, total } = await listPartnersPage(page, perPage);
+  const siteUrl = await siteOrigin();
+  const pages = Math.max(1, Math.ceil(total / perPage));
 
   return (
     <>
@@ -47,6 +53,23 @@ export default async function PartnersPage() {
               <div className="partner-code">
                 <span dir="ltr">{partner.code.toUpperCase()}</span>
                 <CopyButton value={partner.code.toUpperCase()} label={m.common.copy} copiedLabel={m.common.copied} />
+              </div>
+
+              <div className="partner-qr-row">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/qr/${partner.code}`} alt={`QR ${partner.code.toUpperCase()}`} width={68} height={68} loading="lazy" decoding="async" />
+                <div className="grow">
+                  <a className="btn btn-ghost btn-sm" href={`/api/qr/${partner.code}`} download={`archai-partner-${partner.code}.png`}>
+                    <QrCode size={14} />
+                    {m.dash.downloadQr}
+                  </a>
+                  {partner.login_email ? (
+                    <small dir="ltr" style={{ display: 'block', marginTop: 6, color: 'var(--muted)', fontSize: 11 }}>
+                      {partner.login_email}
+                    </small>
+                  ) : null}
+                </div>
               </div>
 
               <div className="partner-meta">
@@ -96,6 +119,24 @@ export default async function PartnersPage() {
           </div>
         </div>
       )}
+
+      {pages > 1 ? (
+        <div className="pager">
+          {page > 1 ? (
+            <Link className="btn btn-ghost btn-sm" href={`/dashboard/partners?page=${page - 1}`}>
+              {m.common.prev}
+            </Link>
+          ) : null}
+          <span className="pager-info">
+            {page} / {pages} — {total} {m.dash.partnersTitle}
+          </span>
+          {page < pages ? (
+            <Link className="btn btn-ghost btn-sm" href={`/dashboard/partners?page=${page + 1}`}>
+              {m.common.next}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
     </>
   );
 }

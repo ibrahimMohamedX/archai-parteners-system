@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { Plus, UserPlus, X } from 'lucide-react';
+import { Plus, QrCode, UserPlus, X } from 'lucide-react';
 import { createPartnerAction, type PartnerFormState } from '@/app/actions/partners';
 import { createAdminAction, type TeamFormState } from '@/app/actions/team';
 import type { Messages } from '@/lib/i18n';
@@ -20,6 +20,7 @@ export function AddPartner({ m, siteUrl }: { m: Messages; siteUrl: string }) {
   const [state, action, pending] = useActionState(createPartnerAction, null as PartnerFormState);
   const origin = useOrigin(siteUrl);
   const link = state?.partner ? `${origin}/r/${state.partner.code}` : '';
+  const qr = state?.partner ? `/api/qr/${state.partner.code}` : null;
 
   useEffect(() => {
     if (state?.ok) setOpen(true);
@@ -61,6 +62,17 @@ export function AddPartner({ m, siteUrl }: { m: Messages; siteUrl: string }) {
               <CopyButton value={link} label={m.common.copy} copiedLabel={m.common.copied} />
             </span>
           </div>
+          {state.loginEmail ? (
+            <div className="created-row">
+              <span className="muted">{m.dash.loginEmail}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                <code style={{ overflow: 'hidden', textOverflow: 'ellipsis' }} dir="ltr">
+                  {state.loginEmail}
+                </code>
+                <CopyButton value={state.loginEmail} label={m.common.copy} copiedLabel={m.common.copied} />
+              </span>
+            </div>
+          ) : null}
           {state.loginPassword ? (
             <>
               <div className="created-row">
@@ -72,6 +84,16 @@ export function AddPartner({ m, siteUrl }: { m: Messages; siteUrl: string }) {
               </div>
               <span className="form-note">{m.dash.tempPasswordOnce}</span>
             </>
+          ) : null}
+          {qr ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 4 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt="QR" width={96} height={96} style={{ borderRadius: 8, background: '#fff', padding: 4 }} />
+              <a className="btn btn-ghost btn-sm" href={qr} download={`archai-partner-${state.partner.code}.png`} target="_blank" rel="noopener">
+                <QrCode size={15} />
+                {m.dash.downloadQr}
+              </a>
+            </div>
           ) : null}
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)} style={{ alignSelf: 'flex-start' }}>
             {m.common.close}

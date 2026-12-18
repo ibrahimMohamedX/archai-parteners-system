@@ -5,6 +5,7 @@ export type PartnerWithStats = Partner & {
   leads_count: number;
   won_count: number;
   has_login: boolean;
+  login_email: string | null;
 };
 
 export type Stats = { total: number; fresh: number; won: number; week: number };
@@ -17,23 +18,43 @@ export async function getPartnerById(id: string): Promise<Partner | null> {
   return one<Partner>('select * from partners where id = $1', [id]);
 }
 
-export async function listPartners(): Promise<PartnerWithStats[]> {
-  return q<PartnerWithStats>(
-    `select p.*,
-            (select count(*) from leads l where l.partner_id = p.id)::int as leads_count,
-            (select count(*) from leads l where l.partner_id = p.id and l.status = 'won')::int as won_count,
-            exists(select 1 from users u where u.partner_id = p.id) as has_login
+const PARTNER_SELECT = `select p.*,
+            coalesce(l.leads_count, 0)::int as leads_count,
+            coalesce(l.won_count, 0)::int as won_count,
+            (u.email is not null) as has_login,
+            u.email as login_email
        from partners p
-      order by p.created_at desc`
-  );
+       left join (
+         select partner_id,
+                count(*)::int as leads_count,
+                count(*) filter (where status = 'won')::int as won_count
+           from leads group by partner_id
+       ) l on l.partner_id = p.id
+       left join (
+         select distinct on (partner_id) partner_id, email
+           from users where partner_id is not null
+          order by partner_id, created_at
+       ) u on u.partner_id = p.id`;
+
+export async function listPartners(): Promise<PartnerWithStats[]> {
+  return q<PartnerWithStats>(`${PARTNER_SELECT} order by p.created_at desc`);
 }
 
-export async function listLeads(options: {
-  partnerId?: string | null;
-  status?: string | null;
-  search?: string | null;
-  limit?: number;
-} = {}): Promise<Lead[]> {
+export async function listPartnersPage(page: number, perPage = 24): Promise<{ rows: PartnerWithStats[]; total: number }> {
+  const offset = Math.max(0, (page - 1) * perPage);
+  const [rows, total] = await Promise.all([
+    q<PartnerWithStats>(`${PARTNER_SELECT} order by p.created_at desc limit ${perPage} offset ${offset}`),
+    countRows('partners'),
+  ]);
+  return { rows, total };
+}
+
+export async function countRows(table: 'partners' | 'leads' | 'users'): Promise<number> {
+  const row = await one<{ count: number }>(`select count(*)::int as count from ${table}`);
+  return row?.count ?? 0;
+}
+
+function leadFilters(options: { partnerId?: string | null; status?: string | null; search?: string | null }) {
   const where: string[] = [];
   const params: any[] = [];
 
@@ -50,8 +71,19 @@ export async function listLeads(options: {
     where.push(`(l.name ilike $${params.length} or l.phone ilike $${params.length})`);
   }
 
-  const limit = options.limit && options.limit > 0 ? `limit ${Math.min(options.limit, 500)}` : '';
-  const clause = where.length ? `where ${where.join(' and ')}` : '';
+  return { clause: where.length ? `where ${where.join(' and ')}` : '', params };
+}
+
+export async function listLeads(options: {
+  partnerId?: string | null;
+  status?: string | null;
+  search?: string | null;
+  limit?: number;
+  offset?: number;
+} = {}): Promise<Lead[]> {
+  const { clause, params } = leadFilters(options);
+  const limit = Math.min(Math.max(options.limit ?? 25, 1), 100);
+  const offset = Math.max(options.offset ?? 0, 0);
 
   return q<Lead>(
     `select l.id, l.partner_id, p.name as partner_name, p.code as partner_code,
@@ -61,9 +93,18 @@ export async function listLeads(options: {
        join partners p on p.id = l.partner_id
        ${clause}
       order by l.created_at desc
-      ${limit}`,
+      limit ${limit} offset ${offset}`,
     params
   );
+}
+
+export async function countLeads(options: { partnerId?: string | null; status?: string | null; search?: string | null } = {}): Promise<number> {
+  const { clause, params } = leadFilters(options);
+  const row = await one<{ count: number }>(
+    `select count(*)::int as count from leads l ${clause}`,
+    params
+  );
+  return row?.count ?? 0;
 }
 
 export async function getStats(partnerId?: string | null): Promise<Stats> {
@@ -85,13 +126,7 @@ export async function getStats(partnerId?: string | null): Promise<Stats> {
 
 export async function topPartners(limit = 5): Promise<PartnerWithStats[]> {
   return q<PartnerWithStats>(
-    `select p.*,
-            (select count(*) from leads l where l.partner_id = p.id)::int as leads_count,
-            (select count(*) from leads l where l.partner_id = p.id and l.status = 'won')::int as won_count,
-            exists(select 1 from users u where u.partner_id = p.id) as has_login
-       from partners p
-      order by leads_count desc, p.created_at desc
-      limit ${Math.min(limit, 20)}`
+    `${PARTNER_SELECT} order by coalesce(l.leads_count, 0) desc, p.created_at desc limit ${Math.min(limit, 20)}`
   );
 }
 

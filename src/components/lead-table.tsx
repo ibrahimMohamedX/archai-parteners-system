@@ -1,7 +1,7 @@
 import { MessageCircle, Phone, Users } from 'lucide-react';
 import type { Lead, LeadStatus } from '@/lib/types';
 import type { Locale, Messages } from '@/lib/i18n';
-import { formatDate, initials } from '@/lib/format';
+import { formatDateTime, initials } from '@/lib/format';
 import { phoneToWhatsApp } from '@/lib/whatsapp';
 import { LeadStatusSelect } from './lead-status';
 
@@ -78,7 +78,7 @@ export function LeadTable({
                   </td>
                   <td data-label={m.dash.tableDate}>
                     <span className="muted" style={{ fontSize: 13 }}>
-                      {formatDate(lead.created_at, locale)}
+                      {formatDateTime(lead.created_at, locale)}
                     </span>
                   </td>
                   <td data-label={m.dash.tableStatus}>

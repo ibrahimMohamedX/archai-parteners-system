@@ -759,3 +759,10 @@ td[data-label] > .muted { white-space: nowrap; }
   .link-card .qr-frame { margin-top: 4px; }
   .qr-frame img { width: 116px; height: 116px; }
 }
+
+.partner-qr-row { display: flex; align-items: center; gap: 12px; }
+.partner-qr-row img { width: 68px; height: 68px; border-radius: 10px; background: #fff; padding: 4px; flex: none; }
+.partner-qr-row .grow { flex: 1; min-width: 0; }
+
+.pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding-block: 4px; }
+.pager-info { font-size: 13px; color: var(--muted); }
