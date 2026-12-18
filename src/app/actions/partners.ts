@@ -83,8 +83,59 @@ export async function deletePartnerAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = String(formData.get('id') || '');
   if (!id) return;
-  const leads = await one<{ count: number }>('select count(*)::int as count from leads where partner_id = $1', [id]);
-  if ((leads?.count ?? 0) > 0) return;
   await q('delete from partners where id = $1', [id]);
   revalidatePath('/dashboard/partners');
+  revalidatePath('/dashboard');
+}
+
+export type PartnerEditState = { ok?: boolean; error?: string } | null;
+export type ResetState = { ok?: boolean; error?: string; password?: string } | null;
+
+export async function updatePartnerAction(_prev: PartnerEditState, formData: FormData): Promise<PartnerEditState> {
+  await requireAdmin();
+  const { m } = await getMessages();
+
+  const id = String(formData.get('id') || '');
+  const name = String(formData.get('name') || '').trim().slice(0, 80);
+  const phone = String(formData.get('phone') || '').trim().slice(0, 30);
+  const email = String(formData.get('email') || '').trim().toLowerCase();
+
+  if (!id) return { error: m.common.error };
+  if (name.length < 2) return { error: m.lead.errName };
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: m.common.errEmail };
+
+  try {
+    await q('update partners set name = $1, phone = $2, email = $3 where id = $4', [name, phone, email || null, id]);
+    if (email) {
+      await q('update users set name = $1, email = $2 where partner_id = $3', [name, email, id]);
+    } else {
+      await q('update users set name = $1 where partner_id = $2', [name, id]);
+    }
+  } catch {
+    return { error: m.common.errEmailTaken };
+  }
+
+  revalidatePath('/dashboard/partners');
+  revalidatePath(`/dashboard/partners/${id}`);
+  revalidatePath('/dashboard');
+  return { ok: true };
+}
+
+export async function resetPartnerPasswordAction(_prev: ResetState, formData: FormData): Promise<ResetState> {
+  await requireAdmin();
+  const { m } = await getMessages();
+
+  const id = String(formData.get('id') || '');
+  if (!id) return { error: m.common.error };
+
+  const password = tempPassword();
+  const updated = await one<{ id: string }>('update users set password_hash = $1 where partner_id = $2 returning id', [
+    hashPassword(password),
+    id,
+  ]);
+  if (!updated) return { error: m.common.error };
+
+  revalidatePath('/dashboard/partners');
+  revalidatePath(`/dashboard/partners/${id}`);
+  return { ok: true, password };
 }

@@ -40,13 +40,49 @@ export async function listPartners(): Promise<PartnerWithStats[]> {
   return q<PartnerWithStats>(`${PARTNER_SELECT} order by p.created_at desc`);
 }
 
-export async function listPartnersPage(page: number, perPage = 24): Promise<{ rows: PartnerWithStats[]; total: number }> {
+export function partnerSearchClause(search?: string | null): { clause: string; params: any[] } {
+  const term = (search || '').trim();
+  if (!term) return { clause: '', params: [] };
+  return {
+    clause: 'where (p.name ilike $1 or p.phone ilike $1 or p.code ilike $1 or coalesce(p.email, \'\') ilike $1)',
+    params: [`%${term}%`],
+  };
+}
+
+export async function countPartners(search?: string | null): Promise<number> {
+  const { clause, params } = partnerSearchClause(search);
+  const row = await one<{ count: number }>(`select count(*)::int as count from partners p ${clause}`, params);
+  return row?.count ?? 0;
+}
+
+export async function listPartnersPage(
+  page: number,
+  perPage = 24,
+  search?: string | null
+): Promise<{ rows: PartnerWithStats[]; total: number }> {
   const offset = Math.max(0, (page - 1) * perPage);
+  const { clause, params } = partnerSearchClause(search);
   const [rows, total] = await Promise.all([
-    q<PartnerWithStats>(`${PARTNER_SELECT} order by p.created_at desc limit ${perPage} offset ${offset}`),
-    countRows('partners'),
+    q<PartnerWithStats>(`${PARTNER_SELECT} ${clause} order by p.created_at desc limit ${perPage} offset ${offset}`, params),
+    countPartners(search),
   ]);
   return { rows, total };
+}
+
+export async function getPartnerWithStats(id: string): Promise<PartnerWithStats | null> {
+  return one<PartnerWithStats>(`${PARTNER_SELECT} where p.id = $1`, [id]);
+}
+
+export async function findPartnerUserByPhone(tail: string): Promise<{ id: string; password_hash: string; active: boolean } | null> {
+  return one<{ id: string; password_hash: string; active: boolean }>(
+    "select u.id, u.password_hash, u.active from users u join partners p on p.id = u.partner_id where u.role = 'partner' and right(regexp_replace(p.phone, '[^0-9]', '', 'g'), 9) = $1 order by u.created_at asc limit 1",
+    [tail]
+  );
+}
+
+export async function countAdmins(): Promise<number> {
+  const row = await one<{ count: number }>("select count(*)::int as count from users where role = 'admin'");
+  return row?.count ?? 0;
 }
 
 export async function countRows(table: 'partners' | 'leads' | 'users'): Promise<number> {
@@ -139,10 +175,17 @@ export type TeamMember = {
   created_at: string;
 };
 
-export async function listUsers(role: 'admin' | 'partner'): Promise<TeamMember[]> {
+export async function listUsers(role: 'admin' | 'partner', search?: string | null): Promise<TeamMember[]> {
+  const term = (search || '').trim();
+  if (!term) {
+    return q<TeamMember>(
+      'select id, name, email, role, active, created_at from users where role = $1 order by created_at asc',
+      [role]
+    );
+  }
   return q<TeamMember>(
-    'select id, name, email, role, active, created_at from users where role = $1 order by created_at asc',
-    [role]
+    'select id, name, email, role, active, created_at from users where role = $1 and (name ilike $2 or email ilike $2) order by created_at asc',
+    [role, `%${term}%`]
   );
 }
 

@@ -4,21 +4,31 @@ import { redirect } from 'next/navigation';
 import { one } from '@/lib/db';
 import { createSession, destroySession, hashPassword, verifyPassword } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
-import { countUsers } from '@/lib/queries';
+import { countUsers, findPartnerUserByPhone } from '@/lib/queries';
 
 export type AuthState = { error?: string } | null;
 
 export async function loginAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const { m } = await getMessages();
-  const email = String(formData.get('email') || '').trim().toLowerCase();
+  const identifier = String(formData.get('identifier') || formData.get('email') || '').trim();
   const password = String(formData.get('password') || '');
 
-  if (!email || !password) return { error: m.login.invalid };
+  if (!identifier || !password) return { error: m.login.invalid };
 
-  const user = await one<{ id: string; password_hash: string; active: boolean }>(
-    'select id, password_hash, active from users where lower(email) = $1',
-    [email]
-  );
+  type LoginRow = { id: string; password_hash: string; active: boolean };
+  const byEmail = (value: string) =>
+    one<LoginRow>('select id, password_hash, active from users where lower(email) = $1', [value.toLowerCase()]);
+
+  let user: LoginRow | null = null;
+
+  if (identifier.includes('@')) {
+    user = await byEmail(identifier);
+  } else {
+    const digits = identifier.replace(/[^0-9]/g, '');
+    const tail = digits.slice(-9);
+    if (tail.length === 9) user = await findPartnerUserByPhone(tail);
+    if (!user) user = await byEmail(identifier);
+  }
 
   if (!user || !verifyPassword(password, user.password_hash)) return { error: m.login.invalid };
   if (!user.active) return { error: m.login.inactive };

@@ -3,15 +3,19 @@ import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { listUsers } from '@/lib/queries';
 import { AddAdmin } from '@/components/admin-forms';
+import { SearchBox } from '@/components/search-box';
+import { TeamRowActions } from '@/components/team-row-actions';
 import { toggleUserAction } from '@/app/actions/team';
 import { formatDate, initials } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-export default async function TeamPage() {
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const me = await requireAdmin();
+  const params = await searchParams;
   const { locale, m } = await getMessages();
-  const admins = await listUsers('admin');
+  const search = (params.q || '').trim();
+  const admins = await listUsers('admin', search);
 
   return (
     <>
@@ -22,6 +26,13 @@ export default async function TeamPage() {
           <p>{m.dash.teamSub}</p>
         </div>
         <AddAdmin m={m} />
+      </div>
+
+      <div className="toolbar">
+        <SearchBox placeholder={m.dash.searchTeam} basePath="/dashboard/team" />
+        <span className="pager-info">
+          {admins.length} {m.dash.teamTitle}
+        </span>
       </div>
 
       <div className="table-card">
@@ -82,6 +93,11 @@ export default async function TeamPage() {
                           </button>
                         </form>
                       )}
+                      <TeamRowActions
+                        m={m}
+                        admin={{ id: admin.id, name: admin.name, email: admin.email }}
+                        isSelf={admin.id === me.id}
+                      />
                     </div>
                   </td>
                 </tr>

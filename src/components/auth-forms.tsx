@@ -11,8 +11,17 @@ export function LoginForm({ m }: { m: Messages }) {
   return (
     <form action={action} className="auth-form">
       <div className="field">
-        <label htmlFor="email">{m.login.email}</label>
-        <input id="email" name="email" type="email" className="input" required autoComplete="email" dir="ltr" />
+        <label htmlFor="identifier">{m.login.identifier}</label>
+        <input
+          id="identifier"
+          name="identifier"
+          type="text"
+          className="input"
+          required
+          autoComplete="username"
+          inputMode="email"
+          dir="ltr"
+        />
       </div>
       <div className="field">
         <label htmlFor="password">{m.login.password}</label>
