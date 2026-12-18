@@ -1,0 +1,3 @@
+export type Partner = { id:string; name:string; email:string; phone:string; university:string; major:string; code:string; slug:string; active:boolean; created_at:string };
+export type Lead = { id:string; partner_id:string; partner_name?:string; name:string; phone:string; service:string; description:string; status:string; created_at:string };
+export const STATUSES = ['New','Contacted','Negotiation','Won','Lost'] as const;
