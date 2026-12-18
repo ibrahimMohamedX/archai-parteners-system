@@ -63,7 +63,7 @@ export function LeadPage({
               </span>
               <span className="choice-title">{m.leadPage.optionDirect}</span>
               <span className="choice-body">{m.leadPage.optionDirectBody}</span>
-              <span className="choice-cta muted">{m.lead.openWhatsApp}</span>
+              <span className="choice-cta muted">{m.leadPage.directCta}</span>
             </button>
           </div>
 
