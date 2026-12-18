@@ -44,16 +44,18 @@ alter table partners add column if not exists rate_override numeric(5, 2);
 
 create table if not exists settings (
   id int primary key default 1,
-  first_deals int not null default 3,
-  first_rate numeric(5, 2) not null default 10,
-  base_rate numeric(5, 2) not null default 5,
-  target_type text not null default 'deals' check (target_type in ('amount', 'deals')),
-  target_amount numeric(12, 2),
-  target_deals int,
-  rate_after_target numeric(5, 2) default 10,
   currency text not null default 'EGP',
+  welcome_deals int not null default 3,
+  welcome_rate numeric(5, 2) not null default 10,
+  base_rate numeric(5, 2) not null default 5,
+  plans jsonb,
   updated_at timestamptz not null default now()
 );
+
+alter table settings add column if not exists welcome_deals int not null default 3;
+alter table settings add column if not exists welcome_rate numeric(5, 2) not null default 10;
+alter table settings add column if not exists base_rate numeric(5, 2) not null default 5;
+alter table settings add column if not exists plans jsonb;
 
 insert into settings (id) values (1) on conflict (id) do nothing;
 

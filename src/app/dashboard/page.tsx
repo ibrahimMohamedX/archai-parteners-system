@@ -29,7 +29,8 @@ export default async function OverviewPage() {
   ]);
 
   const myRate = commissionContext ? rateForDeal(commissionContext) : null;
-  const dealsLeft = myRate ? myRate.dealsLeft : 0;
+  const myPlan = myRate?.plan ?? null;
+  const myNextPlan = myRate?.nextPlan ?? null;
 
   const siteUrl = await siteOrigin();
   const qr = partner ? `/api/qr/${partner.code}` : null;
@@ -115,9 +116,17 @@ export default async function OverviewPage() {
             <small>
               {commissionContext.override !== null
                 ? m.projects.overrideActive
-                : dealsLeft > 0
-                  ? m.projects.remaining.replace('{n}', String(dealsLeft))
-                  : m.projects.onBase}
+                : myRate?.kind === 'welcome'
+                  ? m.projects.welcomeLeft
+                      .replace('{n}', formatNumber(myRate.welcomeLeft, locale))
+                      .replace('{rate}', formatNumber(commissionContext.settings.welcome_rate, locale))
+                  : myPlan
+                    ? myNextPlan
+                      ? m.projects.nextPlanNote
+                          .replace('{target}', formatNumber(myNextPlan.target, locale))
+                          .replace('{rate}', formatNumber(myNextPlan.rate, locale))
+                      : m.projects.topPlan
+                    : m.projects.noPlan}
             </small>
           </div>
           <div className="stat">

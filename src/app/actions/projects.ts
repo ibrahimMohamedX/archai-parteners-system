@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { one, q } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
-import { commissionAmount, rateForDeal, type TargetType } from '@/lib/commission';
+import { commissionAmount, rateForDeal, type Plan } from '@/lib/commission';
 import { getProject, partnerCommissionContext, updateSettings } from '@/lib/projects';
 
 export type ProjectState = { ok?: boolean; error?: string; id?: string } | null;
@@ -49,7 +49,7 @@ export async function createProjectAction(_prev: ProjectState, formData: FormDat
 
   if (status === 'won') {
     const context = await partnerCommissionContext(partnerId, created.id);
-    const { rate } = rateForDeal(context, value);
+    const { rate } = rateForDeal(context);
     await q('update projects set rate_applied = $1, commission_amount = $2 where id = $3', [
       rate,
       commissionAmount(value, rate),
@@ -92,7 +92,7 @@ export async function updateProjectAction(_prev: ProjectState, formData: FormDat
 
   if (status === 'won') {
     const context = await partnerCommissionContext(existing.partner_id, id);
-    const { rate } = rateForDeal(context, value);
+    const { rate } = rateForDeal(context);
     await q(
       'update projects set title = $1, value = $2, status = $3, closed_at = $4, rate_applied = $5, commission_amount = $6 where id = $7',
       [title || m.projects.untitled, value, status, closedAt, rate, commissionAmount(value, rate), id]
@@ -144,38 +144,36 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
   await requireAdmin();
   const { m } = await getMessages();
 
-  const firstDeals = Number(String(formData.get('first_deals') || '3'));
-  const firstRate = Number(String(formData.get('first_rate') || '10'));
-  const baseRate = Number(String(formData.get('base_rate') || '5'));
-  const targetType = String(formData.get('target_type') || 'amount') as TargetType;
-  const targetAmountRaw = String(formData.get('target_amount') || '').trim();
-  const targetDealsRaw = String(formData.get('target_deals') || '').trim();
-  const afterRaw = String(formData.get('rate_after_target') || '').trim();
   const currency = String(formData.get('currency') || 'EGP').trim().toUpperCase().slice(0, 6) || 'EGP';
 
-  if (!Number.isFinite(firstDeals) || firstDeals < 0 || firstDeals > 1000) return { error: m.projects.errSettings };
-  if (!Number.isFinite(firstRate) || firstRate < 0 || firstRate > 100) return { error: m.projects.errSettings };
-  if (!Number.isFinite(baseRate) || baseRate < 0 || baseRate > 100) return { error: m.projects.errSettings };
-  if (targetType !== 'amount' && targetType !== 'deals') return { error: m.projects.errSettings };
-
-  const targetAmount = targetAmountRaw ? Number(targetAmountRaw.replace(/,/g, '')) : null;
-  const targetDeals = targetDealsRaw ? Number(targetDealsRaw) : null;
-  const afterTarget = afterRaw ? Number(afterRaw.replace(/%/g, '')) : null;
-
-  if (targetAmount !== null && (!Number.isFinite(targetAmount) || targetAmount < 0)) return { error: m.projects.errSettings };
-  if (targetDeals !== null && (!Number.isFinite(targetDeals) || targetDeals < 0)) return { error: m.projects.errSettings };
-  if (afterTarget !== null && (!Number.isFinite(afterTarget) || afterTarget < 0 || afterTarget > 100)) {
-    return { error: m.projects.errSettings };
+  const plansRaw = String(formData.get('plans') || '').trim();
+  let parsedPlans: Plan[] = [];
+  try {
+    const parsed = plansRaw ? JSON.parse(plansRaw) : [];
+    parsedPlans = Array.isArray(parsed)
+      ? parsed.map((row: any) => ({ target: Number(row?.target), rate: Number(row?.rate) }))
+      : [];
+  } catch {
+    return { error: m.projects.errPlans };
+  }
+  if (!parsedPlans.length) return { error: m.projects.errPlans };
+  if (parsedPlans.some((plan) => !Number.isFinite(plan.target) || plan.target < 1)) return { error: m.projects.errPlans };
+  if (parsedPlans.some((plan) => !Number.isFinite(plan.rate) || plan.rate < 0 || plan.rate > 100)) {
+    return { error: m.projects.errPlans };
   }
 
+  const welcomeDeals = Number(String(formData.get('welcome_deals') || '3').trim() || '3');
+  const welcomeRate = Number(String(formData.get('welcome_rate') || '10').trim() || '10');
+  const baseRate = Number(String(formData.get('base_rate') || '5').trim() || '5');
+  if (!Number.isFinite(welcomeDeals) || welcomeDeals < 0 || welcomeDeals > 1000) return { error: m.projects.errSettings };
+  if (!Number.isFinite(welcomeRate) || welcomeRate < 0 || welcomeRate > 100) return { error: m.projects.errSettings };
+  if (!Number.isFinite(baseRate) || baseRate < 0 || baseRate > 100) return { error: m.projects.errSettings };
+
   await updateSettings({
-    first_deals: Math.trunc(firstDeals),
-    first_rate: firstRate,
+    welcome_deals: Math.trunc(welcomeDeals),
+    welcome_rate: welcomeRate,
     base_rate: baseRate,
-    target_type: targetType,
-    target_amount: targetAmount,
-    target_deals: targetDeals === null ? null : Math.trunc(targetDeals),
-    rate_after_target: afterTarget,
+    plans: parsedPlans,
     currency,
   });
 

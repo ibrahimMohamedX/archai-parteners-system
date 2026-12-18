@@ -45,15 +45,13 @@ export default async function PartnerDetailPage({
   ]);
 
   const nextRate = rateForDeal(context);
-  const remaining = nextRate.dealsLeft;
-  const closedCount = context.closedDeals.length;
-  const closedValue = context.closedDeals.reduce((sum, deal) => sum + (deal.value ?? 0), 0);
-  const cycleTarget = context.settings.target_type === 'deals' ? context.settings.target_deals : context.settings.target_amount;
-  const targetPercent =
-    cycleTarget && cycleTarget > 0
-      ? Math.min(100, Math.round((nextRate.cyclePosition / cycleTarget) * 100))
-      : null;
-  const currency = context.settings.currency;
+  const settings = context.settings;
+  const plan = nextRate.plan;
+  const nextPlan = nextRate.nextPlan;
+  const monthTarget = nextRate.monthTarget;
+  const monthDeals = nextRate.monthDeals;
+  const monthPercent = nextRate.monthPercent;
+  const currency = settings.currency;
 
   return (
     <>
@@ -148,9 +146,17 @@ export default async function PartnerDetailPage({
           <small>
             {context.override !== null
               ? m.projects.overrideActive
-              : remaining > 0
-                ? m.projects.remaining.replace('{n}', String(remaining))
-                : m.projects.onBase}
+              : nextRate.kind === 'welcome'
+                ? m.projects.welcomeLeft
+                    .replace('{n}', formatNumber(nextRate.welcomeLeft, locale))
+                    .replace('{rate}', formatNumber(settings.welcome_rate, locale))
+                : plan
+                  ? nextPlan
+                    ? m.projects.nextPlanNote
+                        .replace('{target}', formatNumber(nextPlan.target, locale))
+                        .replace('{rate}', formatNumber(nextPlan.rate, locale))
+                    : m.projects.topPlan
+                  : m.projects.noPlan}
           </small>
         </div>
         <div className="stat">
@@ -181,13 +187,19 @@ export default async function PartnerDetailPage({
             <span>{m.projects.targetProgress}</span>
           </div>
           <strong>
-            {cycleTarget === null
-              ? '—'
-              : m.projects.targetOf
-                  .replace('{done}', formatNumber(nextRate.cyclePosition, locale))
-                  .replace('{target}', formatNumber(Number(cycleTarget), locale))}
+            {monthTarget === null
+              ? m.projects.noPlan
+              : m.projects.planOf
+                  .replace('{done}', formatNumber(monthDeals, locale))
+                  .replace('{target}', formatNumber(monthTarget, locale))}
           </strong>
-          <small>{cycleTarget === null ? m.projects.noTarget : `${formatNumber(targetPercent ?? 0, locale)}%`}</small>
+          <small>
+            {monthTarget === null
+              ? `${formatNumber(settings.base_rate, locale)}%`
+              : `${formatNumber(monthPercent ?? 0, locale)}%${
+                  plan ? ` · ${formatNumber(plan.rate, locale)}%` : ''
+                }`}
+          </small>
         </div>
       </div>
 
@@ -247,13 +259,16 @@ export default async function PartnerDetailPage({
 
           <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <span className="form-note">
-              {m.projects.rulesSummary
-                .replace('{first}', String(context.settings.first_deals))
-                .replace('{firstRate}', String(context.settings.first_rate))
-                .replace('{baseRate}', String(context.settings.base_rate))}
-              {context.settings.target_type === 'deals' && context.settings.target_deals
-                ? ` · ${m.projects.cycleSummary.replace('{target}', String(context.settings.target_deals))}`
-                : ''}
+              {[
+                m.projects.welcomeRow
+                  .replace('{n}', formatNumber(settings.welcome_deals, locale))
+                  .replace('{rate}', formatNumber(settings.welcome_rate, locale)),
+                ...settings.plans.map((item) =>
+                  m.projects.planRow
+                    .replace('{target}', formatNumber(item.target, locale))
+                    .replace('{rate}', formatNumber(item.rate, locale))
+                ),
+              ].join(' · ')}
             </span>
             <OverrideForm m={m} partnerId={partner.id} override={context.override} />
           </div>

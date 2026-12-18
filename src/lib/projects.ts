@@ -1,5 +1,13 @@
 import { one, q } from './db';
-import { DEFAULT_SETTINGS, type ClosedDeal, type CommissionContext, type CommissionSettings, type TargetType } from './commission';
+import {
+  DEFAULT_PLANS,
+  DEFAULT_SETTINGS,
+  normalizeSettings,
+  type ClosedDeal,
+  type CommissionContext,
+  type CommissionSettings,
+  type Plan,
+} from './commission';
 
 export type ProjectStatus = 'open' | 'won' | 'lost';
 
@@ -32,33 +40,28 @@ const PROJECT_SELECT = `select pr.id, pr.partner_id, p.name as partner_name, p.c
 
 export type SettingsRow = CommissionSettings & { updated_at?: string };
 
+type SettingsDbRow = {
+  welcome_deals: number | null;
+  welcome_rate: number | null;
+  base_rate: number | null;
+  plans: Plan[] | null;
+  currency: string;
+};
+
 export async function getSettings(): Promise<CommissionSettings> {
-  const row = await one<{
-    first_deals: number;
-    first_rate: number;
-    base_rate: number;
-    target_type: TargetType;
-    target_amount: number | null;
-    target_deals: number | null;
-    rate_after_target: number | null;
-    currency: string;
-  }>(
-    `select first_deals, first_rate::float8 as first_rate, base_rate::float8 as base_rate,
-            target_type, target_amount::float8 as target_amount, target_deals,
-            rate_after_target::float8 as rate_after_target, currency
+  const row = await one<SettingsDbRow>(
+    `select welcome_deals, welcome_rate::float8 as welcome_rate, base_rate::float8 as base_rate, plans, currency
        from settings where id = 1`
   );
-  if (!row) return DEFAULT_SETTINGS;
-  return {
-    first_deals: Number(row.first_deals),
-    first_rate: Number(row.first_rate),
-    base_rate: Number(row.base_rate),
-    target_type: row.target_type === 'deals' ? 'deals' : 'amount',
-    target_amount: row.target_amount === null ? null : Number(row.target_amount),
-    target_deals: row.target_deals === null ? null : Number(row.target_deals),
-    rate_after_target: row.rate_after_target === null ? null : Number(row.rate_after_target),
+  if (!row) return normalizeSettings(DEFAULT_SETTINGS);
+
+  return normalizeSettings({
+    welcome_deals: Number(row.welcome_deals ?? DEFAULT_SETTINGS.welcome_deals),
+    welcome_rate: Number(row.welcome_rate ?? DEFAULT_SETTINGS.welcome_rate),
+    base_rate: Number(row.base_rate ?? DEFAULT_SETTINGS.base_rate),
+    plans: Array.isArray(row.plans) ? (row.plans as Plan[]) : DEFAULT_PLANS,
     currency: row.currency || 'EGP',
-  };
+  });
 }
 
 export async function partnerCommissionContext(
@@ -71,7 +74,7 @@ export async function partnerCommissionContext(
       partnerId,
     ]),
     q<ClosedDeal>(
-      `select value::float8 as value
+      `select value::float8 as value, closed_at
          from projects
         where partner_id = $1 and status = 'won' and ($2::uuid is null or id <> $2::uuid)
         order by closed_at asc nulls last, created_at asc`,
@@ -82,19 +85,25 @@ export async function partnerCommissionContext(
   return {
     settings,
     override: partner?.rate_override === null || partner?.rate_override === undefined ? null : Number(partner.rate_override),
-    closedDeals: deals.map((deal) => ({ value: deal.value === null ? null : Number(deal.value) })),
+    closedDeals: deals.map((deal) => ({
+      value: deal.value === null ? null : Number(deal.value),
+      closed_at: (deal as ClosedDeal).closed_at ?? null,
+    })),
   };
 }
 
 export async function partnerClosedDeals(partnerId: string): Promise<ClosedDeal[]> {
   const deals = await q<ClosedDeal>(
-    `select value::float8 as value
+    `select value::float8 as value, closed_at
        from projects
       where partner_id = $1 and status = 'won'
       order by closed_at asc nulls last, created_at asc`,
     [partnerId]
   );
-  return deals.map((deal) => ({ value: deal.value === null ? null : Number(deal.value) }));
+  return deals.map((deal) => ({
+    value: deal.value === null ? null : Number(deal.value),
+    closed_at: (deal as ClosedDeal).closed_at ?? null,
+  }));
 }
 
 export type ProjectFilters = {
@@ -292,19 +301,11 @@ export async function leadById(id: string) {
 }
 
 export async function updateSettings(input: CommissionSettings): Promise<void> {
+  const settings = normalizeSettings(input);
   await q(
-    `update settings set first_deals = $1, first_rate = $2, base_rate = $3, target_type = $4,
-            target_amount = $5, target_deals = $6, rate_after_target = $7, currency = $8, updated_at = now()
+    `update settings set welcome_deals = $1, welcome_rate = $2, base_rate = $3, plans = $4::jsonb,
+            currency = $5, updated_at = now()
       where id = 1`,
-    [
-      input.first_deals,
-      input.first_rate,
-      input.base_rate,
-      input.target_type,
-      input.target_amount,
-      input.target_deals,
-      input.rate_after_target,
-      input.currency,
-    ]
+    [settings.welcome_deals, settings.welcome_rate, settings.base_rate, JSON.stringify(settings.plans), settings.currency]
   );
 }

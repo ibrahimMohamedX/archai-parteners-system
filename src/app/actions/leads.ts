@@ -101,7 +101,7 @@ export async function updateLeadStatusAction(formData: FormData): Promise<void> 
       );
       if (created) {
         const context = await partnerCommissionContext(lead.partner_id, created.id);
-        const { rate } = rateForDeal(context, value);
+        const { rate } = rateForDeal(context);
         await q('update projects set rate_applied = $1, commission_amount = $2 where id = $3', [
           rate,
           commissionAmount(value, rate),
