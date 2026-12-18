@@ -1,81 +1,69 @@
-# Archai Partners
+# Archai Partners — نظام شركاء أراكي
 
-A responsive React + Supabase referral tracking MVP for Archai Solutions.
+A partner / referral system for Archai Solutions. Each partner gets a link and a code; leads that arrive through the link are recorded against that partner and then handed to the company on WhatsApp.
 
-## What's included
-- Public landing page and partner login.
-- Referral page at `/ref/:slug` with lead capture before WhatsApp redirect.
-- Partner dashboard showing only their own referrals.
-- Admin dashboard to create/pause partners, view all leads and update lead status.
-- WhatsApp message prefilled with the lead details, partner name and referral code.
-- Demo mode with local browser storage so you can inspect the full UI immediately.
-- Supabase schema, RLS policies and Edge Functions for production lead/partner creation.
+نظام شركاء أراكي: كل شريك له لينك وكود، والليد بيتسجل باسمه قبل ما يتفتح واتساب الشركة.
 
-## 1. Run the demo locally
-Requirements: Node.js 20+.
+## Stack
+
+- Next.js 15 (App Router) + React 19 + TypeScript — one project, deploys to Vercel as a single app.
+- Postgres. `DATABASE_URL` (Neon / Supabase / Vercel Postgres) in production; with no `DATABASE_URL` the app runs on a bundled local Postgres (PGlite) stored in `.data/` so you can preview it with zero setup.
+- Arabic-first UI (RTL) with an English option, light/dark/system themes, responsive from 360px up.
+
+## Run locally
 
 ```bash
 npm install
-cp .env.example .env
+cp .env.example .env.local     # set AUTH_SECRET (openssl rand -hex 32)
+npm run demo:seed              # local preview data + admin@archai.local / archai1234
 npm run dev
 ```
 
-The project defaults to demo mode (`VITE_DEMO_MODE=true`).
+Open http://localhost:3000 — the first run redirects to `/setup` if there are no accounts.
 
-Demo logins:
-- Admin: `admin@archai.local` / `admin123`
-- Partner: `ahmed@example.com` / `partner123`
-- Second partner: `mariam@example.com` / `partner123`
+## Deploy to Vercel
 
-Demo data is stored in the browser's localStorage. It is for preview only, not production.
+What the deployment needs, in order:
 
-## 2. Connect Supabase
-1. Create a Supabase project.
-2. Run `supabase/schema.sql` in the SQL Editor.
-3. Create your admin user in Supabase Authentication.
-4. Copy that user's UUID and run the admin promotion SQL at the bottom of `schema.sql`.
-5. Deploy the Edge Functions:
-   ```bash
-   supabase functions deploy create-lead
-   supabase functions deploy create-partner
-   ```
-6. Set the frontend environment variables:
-   ```env
-   VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-   VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
-   VITE_WHATSAPP_NUMBER=201036828698
-   VITE_DEMO_MODE=false
-   ```
-7. Add Edge Function secrets (Supabase Dashboard > Edge Functions > Secrets):
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-8. Add your first partners through the Admin > Partners page. Set a temporary password in the Add Partner form and share it with the partner securely. For production onboarding, replace this with an invitation / password-setup email flow.
+1. **A Vercel account.** Import `ibrahimMohamedX/archai-parteners-system` as a project; the framework is detected as Next.js, no build settings to change.
+2. **A Postgres database.** The free Neon database from the Vercel Marketplace (Storage → Neon) creates one and sets `DATABASE_URL` for you; Supabase or Vercel Postgres work the same way. Without it the app refuses to start on Vercel, because a serverless filesystem cannot keep the data.
+3. **`AUTH_SECRET`** - any long random string, e.g. `openssl rand -hex 32`. Sessions are signed with it.
+4. **`NEXT_PUBLIC_WHATSAPP_NUMBER`** - the company number that receives leads. Defaults to `201036828698`.
+5. **`NEXT_PUBLIC_SITE_URL`** - the production URL, e.g. `https://partners.archai.solutions`. Partner links and QR codes are built from it; leave it empty and the app falls back to the request host.
 
-## 3. Deploy frontend
-Build with `npm run build`, then deploy the `dist` folder to Vercel or Netlify. Add a rewrite so client-side routes resolve to `index.html` (Vercel usually detects Vite automatically).
+Then: deploy, open the deployment, and it sends you to `/setup` to create the first admin. The database schema creates itself on the first request.
 
-## Important behavior / current MVP boundaries
-- A referral lead is stored before redirecting to WhatsApp. If saving fails, the visitor is not redirected.
-- WhatsApp opens with a prefilled message; the visitor must press Send manually. `wa.me` cannot send automatically.
-- Duplicate phone numbers are blocked by a unique database index in the initial implementation. For production, decide whether a repeat inquiry should be assigned to the first partner, rejected, or handled by admin review.
-- The public referral form asks for name, phone, service and optional project description.
-- Partner referral URL format: `https://YOUR_DOMAIN/ref/PARTNER_SLUG`.
-- Commission calculation, payouts, discount milestones, email invitations/password reset, analytics and QR codes are intentionally not part of this first MVP.
-- Demo mode is not secure and must never be used with real customer information.
-- Before production, review the RLS policies and add rate limiting / CAPTCHA to the public lead form to reduce spam.
+Environment variables can be added in Project → Settings → Environment Variables, or in one go with the Vercel CLI: `vercel env add DATABASE_URL`, and so on.
 
-## Project structure
-```
-src/
-  App.tsx
-  lib/
-    demo.ts
-    supabase.ts
-    types.ts
-  styles.css
-supabase/
-  schema.sql
-  functions/
-    create-lead/index.ts
-    create-partner/index.ts
-```
+## Routes
+
+| Route | Who | What |
+| --- | --- | --- |
+| `/` | public | Landing page |
+| `/r/[code]` | public | Partner lead page: explain the idea first (recorded lead) or go straight to WhatsApp |
+| `/login` | all | Sign in |
+| `/setup` | public, only while there are no accounts | Create the first admin |
+| `/dashboard` | admin + partner | Overview, referral link, recent leads |
+| `/dashboard/leads` | admin + partner | Leads (partners see only their own: name, phone, status) |
+| `/dashboard/partners` | admin | Add / pause / delete partners, copy links and codes |
+| `/dashboard/team` | admin | Add admins, pause them |
+
+## How a lead flows
+
+1. Admin adds a partner (name, phone, optional email). The system generates the code and the link `/r/<code>`.
+2. The partner shares the link.
+3. On the lead page the client picks **tell us the idea** (name, phone, optional description) or **WhatsApp now**.
+4. In the explain path the lead is inserted first; only then the WhatsApp handoff opens. If saving fails, no handoff happens.
+5. Both paths open `wa.me` with a prefilled message that starts with the partner's name, phone and code, then the lead's name, phone and description (Arabic by default, English when the page is in English).
+
+## Permissions
+
+- **Admin**: everything — all partners, all leads, statuses, admins.
+- **Partner**: sees only the leads that came through their own link (name, phone, status). No editing, no access to other partners.
+
+## Notes / limits
+
+- Sessions are signed cookies; passwords are scrypt-hashed.
+- The public lead form is rate-limited in memory (8 submissions per IP per 10 minutes) — fine for a single instance, replace with a shared store if you scale out.
+- "WhatsApp now" does not create a lead row, since the client gives no details; those leads arrive as a WhatsApp message with the partner code. Add them from the dashboard when needed.
+- `npm run demo:seed` inserts preview data and must never run against production.

@@ -1,0 +1,119 @@
+import { MessageCircle, Phone, Users } from 'lucide-react';
+import type { Lead, LeadStatus } from '@/lib/types';
+import type { Locale, Messages } from '@/lib/i18n';
+import { formatDateTime, initials } from '@/lib/format';
+import { phoneToWhatsApp } from '@/lib/whatsapp';
+import { LeadStatusSelect } from './lead-status';
+
+export function LeadTable({
+  leads,
+  locale,
+  m,
+  isAdmin,
+  showPartner = true,
+}: {
+  leads: Lead[];
+  locale: Locale;
+  m: Messages;
+  isAdmin: boolean;
+  showPartner?: boolean;
+}) {
+  if (!leads.length) {
+    return (
+      <div className="table-card">
+        <div className="empty">
+          <Users size={26} />
+          <b>{m.dash.noLeads}</b>
+          <span>{m.dash.noLeadsBody}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="table-card">
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{m.dash.tableContact}</th>
+              {isAdmin && showPartner ? <th>{m.dash.tablePartner}</th> : null}
+              <th>{m.dash.tableDesc}</th>
+              <th>{m.dash.tableDate}</th>
+              <th>{m.dash.tableStatus}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {leads.map((lead) => {
+              const statusLabels: Record<LeadStatus, string> = m.status;
+              return (
+                <tr key={lead.id}>
+                  <td data-label={m.dash.tableContact}>
+                    <div className="cell-person">
+                      <span className="avatar">{initials(lead.name)}</span>
+                      <span>
+                        <b>
+                          {lead.name}
+                          {lead.duplicate ? (
+                            <span className="pill pill-muted" style={{ marginInlineStart: 8, height: 20, fontSize: 10 }}>
+                              {m.dash.duplicate}
+                            </span>
+                          ) : null}
+                        </b>
+                        <small dir="ltr">{lead.phone}</small>
+                      </span>
+                    </div>
+                  </td>
+                  {isAdmin && showPartner ? (
+                    <td data-label={m.dash.tablePartner}>
+                      <b style={{ fontWeight: 600 }}>{lead.partner_name}</b>
+                      <div className="faint mono" style={{ fontSize: 11 }}>
+                        {lead.partner_code?.toUpperCase()}
+                      </div>
+                    </td>
+                  ) : null}
+                  <td data-label={m.dash.tableDesc} className="cell-wide">
+                    <div className="cell-desc">{lead.description || <span className="faint">{m.dash.noDescription}</span>}</div>
+                  </td>
+                  <td data-label={m.dash.tableDate}>
+                    <span className="muted" style={{ fontSize: 13 }}>
+                      {formatDateTime(lead.created_at, locale)}
+                    </span>
+                  </td>
+                  <td data-label={m.dash.tableStatus}>
+                    {isAdmin ? (
+                      <LeadStatusSelect id={lead.id} status={lead.status} labels={statusLabels} />
+                    ) : (
+                      <span className={`pill status-${lead.status}`} style={{ border: '1px solid', height: 26 }}>
+                        <span className="pill-dot" />
+                        {statusLabels[lead.status]}
+                      </span>
+                    )}
+                  </td>
+                  <td data-label="">
+                    <div className="cell-actions">
+                      <a
+                        className="icon-btn"
+                        href={`https://wa.me/${phoneToWhatsApp(lead.phone)}`}
+                        target="_blank"
+                        rel="noopener"
+                        aria-label={m.dash.openWhatsApp}
+                        title={m.dash.openWhatsApp}
+                      >
+                        <MessageCircle size={15} />
+                      </a>
+                      <a className="icon-btn" href={`tel:${lead.phone}`} aria-label={m.dash.call} title={m.dash.call}>
+                        <Phone size={15} />
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

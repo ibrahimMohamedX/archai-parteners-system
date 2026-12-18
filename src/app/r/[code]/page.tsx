@@ -1,0 +1,62 @@
+import Link from 'next/link';
+import { ArrowRight, MessageCircle } from 'lucide-react';
+import { Brand } from '@/components/brand';
+import { LangToggle, ThemeToggle } from '@/components/toggles';
+import { LeadPage } from '@/components/lead-page';
+import { getMessages } from '@/lib/i18n-server';
+import { getTheme } from '@/lib/theme';
+import { getPartnerByCode } from '@/lib/queries';
+import { buildDirectMessage, whatsappLink, whatsappNumber } from '@/lib/whatsapp';
+
+export const dynamic = 'force-dynamic';
+
+export default async function ReferralPage({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  const { locale, m } = await getMessages();
+  const theme = await getTheme();
+  const partner = await getPartnerByCode(code);
+  const themeLabels =
+    locale === 'ar' ? { light: 'فاتح', dark: 'داكن', system: 'النظام' } : { light: 'Light', dark: 'Dark', system: 'System' };
+
+  const directUrl = partner
+    ? whatsappLink(buildDirectMessage({ locale, partnerName: partner.name, partnerPhone: partner.phone, code: partner.code }))
+    : `https://wa.me/${whatsappNumber()}`;
+
+  return (
+    <div className="public">
+      <header className="wrap pub-nav">
+        <Brand sub={m.brand.sub} />
+        <div className="pub-nav-actions">
+          <LangToggle current={locale} labels={{ ar: 'عربي', en: 'EN' }} />
+          <ThemeToggle current={theme} labels={themeLabels} />
+        </div>
+      </header>
+
+      <main className="wrap" style={{ paddingBottom: 56 }}>
+        {partner ? (
+          <LeadPage code={partner.code} partnerName={partner.name} m={m} locale={locale} />
+        ) : (
+          <div className="lead-form-card" style={{ maxWidth: 560, margin: '40px auto' }}>
+            <div className="auth-head">
+              <h1 style={{ fontSize: 24 }}>{m.lead.invalidLink}</h1>
+              <p>{m.lead.invalidLinkBody}</p>
+            </div>
+            <a className="btn wa-btn" href={directUrl} target="_blank" rel="noopener">
+              <MessageCircle size={17} />
+              {m.landing.ctaSecondary}
+            </a>
+            <Link className="link-quiet" href="/">
+              <ArrowRight size={14} className="rtl-flip" />
+              {m.login.backHome}
+            </Link>
+          </div>
+        )}
+      </main>
+
+      <footer className="wrap pub-footer">
+        <span>{m.landing.footer}</span>
+        <span className="mono">{m.landing.footerNote}</span>
+      </footer>
+    </div>
+  );
+}

@@ -1,0 +1,68 @@
+'use client';
+
+import { useActionState, useState } from 'react';
+import { Plus, X } from 'lucide-react';
+import { createManualLeadAction, type ManualLeadState } from '@/app/actions/leads';
+import type { Messages } from '@/lib/i18n';
+
+export function ManualLead({ m, partners }: { m: Messages; partners: { id: string; name: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState(createManualLeadAction, null as ManualLeadState);
+
+  if (!open) {
+    return (
+      <button type="button" className="btn btn-ghost" onClick={() => setOpen(true)}>
+        <Plus size={16} />
+        {m.dash.addLead}
+      </button>
+    );
+  }
+
+  return (
+    <div className="panel" style={{ width: '100%' }}>
+      <div className="panel-head">
+        <div>
+          <h2>{m.dash.addLead}</h2>
+          <p className="form-note" style={{ marginTop: 4 }}>{m.dash.addLeadHint}</p>
+        </div>
+        <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label={m.common.close}>
+          <X size={16} />
+        </button>
+      </div>
+      <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="grid-2">
+          <div className="field">
+            <label htmlFor="ml-name">{m.dash.leadName}</label>
+            <input id="ml-name" name="name" className="input" required minLength={2} />
+          </div>
+          <div className="field">
+            <label htmlFor="ml-phone">{m.dash.leadPhone}</label>
+            <input id="ml-phone" name="phone" className="input" required inputMode="tel" dir="ltr" />
+          </div>
+          <div className="field">
+            <label htmlFor="ml-partner">{m.dash.addLeadPartner}</label>
+            <select id="ml-partner" name="partner_id" className="select" required>
+              {partners.map((partner) => (
+                <option key={partner.id} value={partner.id}>
+                  {partner.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="ml-desc">
+              {m.lead.description} <span className="optional">{m.common.optional}</span>
+            </label>
+            <input id="ml-desc" name="description" className="input" maxLength={600} />
+          </div>
+        </div>
+        {state?.error ? <div className="form-error">{state.error}</div> : null}
+        {state?.ok ? <div className="created-box">{m.dash.addLeadDone}</div> : null}
+        <button className="btn btn-primary" disabled={pending} style={{ alignSelf: 'flex-start' }}>
+          <Plus size={16} />
+          {pending ? m.dash.creating : m.dash.addLeadSubmit}
+        </button>
+      </form>
+    </div>
+  );
+}
