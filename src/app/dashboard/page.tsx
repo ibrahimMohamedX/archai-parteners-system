@@ -121,12 +121,14 @@ export default async function OverviewPage() {
                       .replace('{n}', formatNumber(myRate.welcomeLeft, locale))
                       .replace('{rate}', formatNumber(commissionContext.settings.welcome_rate, locale))
                   : myPlan
-                    ? myNextPlan
+                    ? m.projects.currentPlanNote
+                        .replace('{target}', formatNumber(myPlan.target, locale))
+                        .replace('{rate}', formatNumber(myPlan.rate, locale))
+                    : myNextPlan
                       ? m.projects.nextPlanNote
                           .replace('{target}', formatNumber(myNextPlan.target, locale))
                           .replace('{rate}', formatNumber(myNextPlan.rate, locale))
-                      : m.projects.topPlan
-                    : m.projects.noPlan}
+                      : m.projects.noPlan}
             </small>
           </div>
           <div className="stat">
