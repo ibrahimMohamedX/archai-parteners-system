@@ -6,12 +6,28 @@
  */
 export type EmailResult = { ok: boolean; reason?: 'not_configured' | 'failed' };
 
+/**
+ * EmailJS publishes these three in the browser anyway (service id, template id and
+ * public key are not secrets), so they ship as defaults here. Any environment
+ * variable of the same name overrides them, which is what to use if they rotate.
+ */
+const DEFAULTS = {
+  service: 'service_13oz1bj',
+  template: 'template_0bd0oa4',
+  publicKey: 'ih9wDAZoDftpSn0T_',
+} as const;
+
+function config() {
+  return {
+    service: (process.env.EMAILJS_SERVICE_ID || DEFAULTS.service).trim(),
+    template: (process.env.EMAILJS_TEMPLATE_ID || DEFAULTS.template).trim(),
+    publicKey: (process.env.EMAILJS_PUBLIC_KEY || DEFAULTS.publicKey).trim(),
+  };
+}
+
 export function emailConfigured(): boolean {
-  return Boolean(
-    (process.env.EMAILJS_SERVICE_ID || '').trim() &&
-      (process.env.EMAILJS_TEMPLATE_ID || '').trim() &&
-      (process.env.EMAILJS_PUBLIC_KEY || '').trim()
-  );
+  const c = config();
+  return Boolean(c.service && c.template && c.publicKey);
 }
 
 export async function sendPasswordResetCode(input: {
@@ -21,10 +37,11 @@ export async function sendPasswordResetCode(input: {
 }): Promise<EmailResult> {
   if (!emailConfigured()) return { ok: false, reason: 'not_configured' };
 
+  const c = config();
   const payload = {
-    service_id: (process.env.EMAILJS_SERVICE_ID || '').trim(),
-    template_id: (process.env.EMAILJS_TEMPLATE_ID || '').trim(),
-    user_id: (process.env.EMAILJS_PUBLIC_KEY || '').trim(),
+    service_id: c.service,
+    template_id: c.template,
+    user_id: c.publicKey,
     template_params: {
       to_email: input.to,
       to_name: input.name,
