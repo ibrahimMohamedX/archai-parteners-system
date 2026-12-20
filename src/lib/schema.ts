@@ -65,6 +65,20 @@ alter table settings add column if not exists message_template_en text;
 
 insert into settings (id) values (1) on conflict (id) do nothing;
 
+create table if not exists password_resets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id) on delete cascade,
+  code_hash text not null,
+  expires_at timestamptz not null,
+  attempts int not null default 0,
+  delivered boolean not null default false,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists password_resets_user_idx on password_resets (user_id, created_at desc);
+create index if not exists password_resets_open_idx on password_resets (consumed_at, expires_at desc);
+
 create table if not exists projects (
   id uuid primary key default gen_random_uuid(),
   partner_id uuid not null references partners(id) on delete cascade,

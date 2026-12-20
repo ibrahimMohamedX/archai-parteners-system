@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { loginAction, setupAction, type AuthState } from '@/app/actions/auth';
@@ -32,6 +33,9 @@ export function LoginForm({ m }: { m: Messages }) {
         {pending ? m.login.submitting : m.login.submit}
         {pending ? null : <ArrowRight size={17} className="rtl-flip" />}
       </button>
+      <Link className="link-quiet" href="/forgot-password" style={{ justifyContent: 'center' }}>
+        {m.reset.forgotLink}
+      </Link>
     </form>
   );
 }

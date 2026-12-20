@@ -4,6 +4,8 @@ import { getMessages } from '@/lib/i18n-server';
 import { listUsers } from '@/lib/queries';
 import { AddAdmin } from '@/components/admin-forms';
 import { SearchBox } from '@/components/search-box';
+import { ResetRequests } from '@/components/reset-requests';
+import { pendingResets } from '@/lib/password-resets';
 import { TeamRowActions } from '@/components/team-row-actions';
 import { toggleUserAction } from '@/app/actions/team';
 import { formatDate, initials } from '@/lib/format';
@@ -16,6 +18,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const { locale, m } = await getMessages();
   const search = (params.q || '').trim();
   const admins = await listUsers('admin', search);
+  const resetRequests = await pendingResets();
 
   return (
     <>
@@ -34,6 +37,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           {admins.length} {m.dash.teamTitle}
         </span>
       </div>
+
+      <ResetRequests requests={resetRequests} m={m} />
 
       <div className="table-card">
         <div className="table-wrap">

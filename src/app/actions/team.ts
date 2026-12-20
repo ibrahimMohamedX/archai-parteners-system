@@ -5,6 +5,7 @@ import { one, q } from '@/lib/db';
 import { hashPassword, requireAdmin } from '@/lib/auth';
 import { countAdmins } from '@/lib/queries';
 import { tempPassword } from '@/lib/codes';
+import { clearResets } from '@/lib/password-resets';
 import { getMessages } from '@/lib/i18n-server';
 
 export type TeamFormState = { ok?: boolean; error?: string } | null;
@@ -84,6 +85,24 @@ export async function resetAdminPasswordAction(_prev: AdminResetState, formData:
   if (!updated) return { error: m.common.error };
 
   revalidatePath('/dashboard/team');
+  return { ok: true, password };
+}
+
+export async function fulfilResetRequestAction(
+  _prev: { ok?: boolean; error?: string; password?: string } | null,
+  formData: FormData
+): Promise<{ ok?: boolean; error?: string; password?: string }> {
+  await requireAdmin();
+  const userId = String(formData.get('user_id') || '');
+  if (!userId) return { error: 'missing' };
+  const password = tempPassword();
+  const updated = await one<{ id: string }>('update users set password_hash = $1 where id = $2 returning id', [
+    hashPassword(password),
+    userId,
+  ]);
+  if (!updated) return { error: 'missing' };
+  await clearResets(userId);
+  // No revalidate here: it would remount the row and hide the password we just minted.
   return { ok: true, password };
 }
 
