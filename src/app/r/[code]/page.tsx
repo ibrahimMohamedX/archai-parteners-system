@@ -7,6 +7,7 @@ import { getMessages } from '@/lib/i18n-server';
 import { getTheme } from '@/lib/theme';
 import { getPartnerByCode } from '@/lib/queries';
 import { buildDirectMessage, whatsappLink, whatsappNumber } from '@/lib/whatsapp';
+import { getSettings } from '@/lib/projects';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,15 @@ export default async function ReferralPage({ params }: { params: Promise<{ code:
     locale === 'ar' ? { light: 'فاتح', dark: 'داكن', system: 'النظام' } : { light: 'Light', dark: 'Dark', system: 'System' };
 
   const directUrl = partner
-    ? whatsappLink(buildDirectMessage({ locale, partnerName: partner.name, partnerPhone: partner.phone, code: partner.code }))
+    ? whatsappLink(
+        buildDirectMessage({
+          locale,
+          templates: (await getSettings()).message_templates,
+          partnerName: partner.name,
+          partnerPhone: partner.phone,
+          code: partner.code,
+        })
+      )
     : `https://wa.me/${whatsappNumber()}`;
 
   return (

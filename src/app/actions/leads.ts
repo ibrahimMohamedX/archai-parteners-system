@@ -10,7 +10,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { buildLeadMessage, whatsappLink } from '@/lib/whatsapp';
 import { LEAD_STATUSES, type LeadStatus } from '@/lib/types';
 import { commissionAmount, rateForDeal } from '@/lib/commission';
-import { partnerCommissionContext } from '@/lib/projects';
+import { getSettings, partnerCommissionContext } from '@/lib/projects';
 
 export type LeadFormState = {
   error?: string;
@@ -53,8 +53,10 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
     return { error: m.lead.errGeneric };
   }
 
+  const settings = await getSettings();
   const text = buildLeadMessage({
     locale,
+    templates: settings.message_templates,
     partnerName: partner.name,
     partnerPhone: partner.phone,
     code: partner.code,
