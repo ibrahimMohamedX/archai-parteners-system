@@ -20,6 +20,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: '/dashboard', label: m.dash.overview, icon: 'overview' },
     { href: '/dashboard/leads', label: m.dash.leads, icon: 'leads' },
     { href: '/dashboard/projects', label: m.dash.projects, icon: 'projects' },
+    { href: '/dashboard/profile', label: m.profile.title, icon: 'profile' },
     ...(isAdmin
       ? ([
           { href: '/dashboard/partners', label: m.dash.partners, icon: 'partners' },

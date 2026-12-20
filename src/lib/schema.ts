@@ -65,6 +65,8 @@ alter table settings add column if not exists message_template_en text;
 
 insert into settings (id) values (1) on conflict (id) do nothing;
 
+alter table partners add column if not exists facebook text;
+
 create table if not exists partner_applications (
   id uuid primary key default gen_random_uuid(),
   name text not null,
