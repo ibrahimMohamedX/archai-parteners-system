@@ -50,6 +50,8 @@ create table if not exists settings (
   base_rate numeric(5, 2) not null default 5,
   plans jsonb,
   inactivity_months int not null default 2,
+  message_template_ar text,
+  message_template_en text,
   updated_at timestamptz not null default now()
 );
 
@@ -58,6 +60,8 @@ alter table settings add column if not exists welcome_rate numeric(5, 2) not nul
 alter table settings add column if not exists base_rate numeric(5, 2) not null default 5;
 alter table settings add column if not exists plans jsonb;
 alter table settings add column if not exists inactivity_months int not null default 2;
+alter table settings add column if not exists message_template_ar text;
+alter table settings add column if not exists message_template_en text;
 
 insert into settings (id) values (1) on conflict (id) do nothing;
 

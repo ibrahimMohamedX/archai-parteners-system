@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
 import { updateLeadStatusAction } from '@/app/actions/leads';
 import { LEAD_STATUSES, type LeadStatus } from '@/lib/types';
@@ -18,6 +19,12 @@ export function LeadStatusSelect({
   m: Messages;
 }) {
   const [wonOpen, setWonOpen] = useState(false);
+  const router = useRouter();
+
+  // Once the status lands, the page shows it without a manual refresh.
+  useEffect(() => {
+    router.refresh();
+  }, [router, status]);
 
   return (
     <>
@@ -26,6 +33,7 @@ export function LeadStatusSelect({
         <select
           name="status"
           defaultValue={status}
+          disabled={status === 'won'}
           aria-label="status"
           className={`status-select status-${status}`}
           onChange={(event) => {
@@ -36,6 +44,7 @@ export function LeadStatusSelect({
               return;
             }
             event.currentTarget.form?.requestSubmit();
+            setTimeout(() => router.refresh(), 400);
           }}
         >
           {LEAD_STATUSES.map((value) => (

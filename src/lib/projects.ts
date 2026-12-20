@@ -1,4 +1,5 @@
 import { one, q } from './db';
+import { DEFAULT_TEMPLATES, type MessageTemplates } from './whatsapp';
 import {
   DEFAULT_PLANS,
   DEFAULT_SETTINGS,
@@ -47,12 +48,14 @@ type SettingsDbRow = {
   plans: Plan[] | null;
   currency: string;
   inactivity_months: number | null;
+  message_template_ar: string | null;
+  message_template_en: string | null;
 };
 
 export async function getSettings(): Promise<CommissionSettings> {
   const row = await one<SettingsDbRow>(
     `select welcome_deals, welcome_rate::float8 as welcome_rate, base_rate::float8 as base_rate, plans, currency,
-            inactivity_months
+            inactivity_months, message_template_ar, message_template_en
        from settings where id = 1`
   );
   if (!row) return normalizeSettings(DEFAULT_SETTINGS);
@@ -64,6 +67,10 @@ export async function getSettings(): Promise<CommissionSettings> {
     plans: Array.isArray(row.plans) ? (row.plans as Plan[]) : DEFAULT_PLANS,
     currency: row.currency || 'EGP',
     inactivity_months: Number(row.inactivity_months ?? DEFAULT_SETTINGS.inactivity_months),
+    message_templates: {
+      ar: row.message_template_ar || DEFAULT_TEMPLATES.ar,
+      en: row.message_template_en || DEFAULT_TEMPLATES.en,
+    },
   });
 }
 
@@ -254,7 +261,7 @@ export async function partnerMetrics(
   ]);
 
   const leads = leadStats?.total ?? 0;
-  const won = leadStats?.won ?? 0;
+  const won = projectStats?.won ?? 0;
   const lost = leadStats?.lost ?? 0;
   const fresh = leadStats?.fresh ?? 0;
 
@@ -307,7 +314,8 @@ export async function updateSettings(input: CommissionSettings): Promise<void> {
   const settings = normalizeSettings(input);
   await q(
     `update settings set welcome_deals = $1, welcome_rate = $2, base_rate = $3, plans = $4::jsonb,
-            currency = $5, inactivity_months = $6, updated_at = now()
+            currency = $5, inactivity_months = $6, message_template_ar = $7, message_template_en = $8,
+            updated_at = now()
       where id = 1`,
     [
       settings.welcome_deals,
@@ -316,6 +324,8 @@ export async function updateSettings(input: CommissionSettings): Promise<void> {
       JSON.stringify(settings.plans),
       settings.currency,
       settings.inactivity_months,
+      settings.message_templates.ar,
+      settings.message_templates.en,
     ]
   );
 }

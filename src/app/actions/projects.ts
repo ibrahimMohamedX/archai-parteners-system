@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { commissionAmount, rateForDeal, type Plan } from '@/lib/commission';
 import { getProject, partnerCommissionContext, updateSettings } from '@/lib/projects';
+import { DEFAULT_TEMPLATES } from '@/lib/whatsapp';
 
 export type ProjectState = { ok?: boolean; error?: string; id?: string } | null;
 
@@ -174,6 +175,10 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
     return { error: m.projects.errSettings };
   }
 
+  const templateAr = String(formData.get('message_template_ar') || '').trim();
+  const templateEn = String(formData.get('message_template_en') || '').trim();
+  if (templateAr.length > 1200 || templateEn.length > 1200) return { error: m.projects.errSettings };
+
   await updateSettings({
     welcome_deals: Math.trunc(welcomeDeals),
     welcome_rate: welcomeRate,
@@ -181,6 +186,10 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
     plans: parsedPlans,
     currency,
     inactivity_months: Math.trunc(inactivityMonths),
+    message_templates: {
+      ar: templateAr || DEFAULT_TEMPLATES.ar,
+      en: templateEn || DEFAULT_TEMPLATES.en,
+    },
   });
 
   revalidatePath('/dashboard/settings');

@@ -63,5 +63,5 @@ export async function setupAction(_prev: AuthState, formData: FormData): Promise
 
 export async function logoutAction(): Promise<void> {
   await destroySession();
-  redirect('/');
+  redirect('/login');
 }

@@ -148,16 +148,24 @@ export async function getStats(partnerId?: string | null): Promise<Stats> {
   const filter = partnerId ? 'where partner_id = $1' : '';
   if (partnerId) params.push(partnerId);
 
-  const row = await one<{ total: number; fresh: number; won: number; week: number }>(
-    `select count(*)::int as total,
-            count(*) filter (where status = 'new')::int as fresh,
-            count(*) filter (where status = 'won')::int as won,
-            count(*) filter (where created_at > now() - interval '7 days')::int as week
-       from leads ${filter}`,
-    params
-  );
+  const [row, deals] = await Promise.all([
+    one<{ total: number; fresh: number; won: number; week: number }>(
+      `select count(*)::int as total,
+              count(*) filter (where status = 'new')::int as fresh,
+              count(*) filter (where status = 'won')::int as won,
+              count(*) filter (where created_at > now() - interval '7 days')::int as week
+         from leads ${filter}`,
+      params
+    ),
+    one<{ deals: number }>(
+      `select count(*)::int as deals from projects where status = 'won' ${partnerId ? 'and partner_id = $1' : ''}`,
+      partnerId ? [partnerId] : []
+    ),
+  ]);
 
-  return row ?? { total: 0, fresh: 0, won: 0, week: 0 };
+  const base = row ?? { total: 0, fresh: 0, won: 0, week: 0 };
+  // "Won" on the dashboard means closed deals, so every number on the screen agrees.
+  return { ...base, won: deals?.deals ?? 0 };
 }
 
 export async function topPartners(limit = 5): Promise<PartnerWithStats[]> {

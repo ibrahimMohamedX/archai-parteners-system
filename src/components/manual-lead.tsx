@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, X } from 'lucide-react';
 import { createManualLeadAction, type ManualLeadState } from '@/app/actions/leads';
 import type { Messages } from '@/lib/i18n';
@@ -8,6 +9,11 @@ import type { Messages } from '@/lib/i18n';
 export function ManualLead({ m, partners }: { m: Messages; partners: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(createManualLeadAction, null as ManualLeadState);
+  const router = useRouter();
+  useEffect(() => {
+    if (state?.ok) router.refresh();
+  }, [state, router]);
+
 
   if (!open) {
     return (

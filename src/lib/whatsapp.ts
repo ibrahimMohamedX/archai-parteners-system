@@ -4,8 +4,63 @@ export function whatsappNumber(): string {
   return (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '201036828698').replace(/\D/g, '');
 }
 
+/** Placeholders the admin can drop into the message template. */
+export const TEMPLATE_VARS = [
+  'partner',
+  'partnerPhone',
+  'code',
+  'leadName',
+  'leadPhone',
+  'project',
+  'directLine',
+] as const;
+
+export type TemplateVar = (typeof TEMPLATE_VARS)[number];
+
+export const DEFAULT_TEMPLATES: Record<Locale, string> = {
+  ar: [
+    'مرحباً أراكي',
+    'جاي عن طريق الشريك: {partner} — {partnerPhone} — كود {code}',
+    'الاسم: {leadName}',
+    'الموبايل: {leadPhone}',
+    'المشروع: {project}',
+  ].join('\n'),
+  en: [
+    'Hello Archai',
+    'Referred by partner: {partner} — {partnerPhone} — code {code}',
+    'Name: {leadName}',
+    'Phone: {leadPhone}',
+    'Project: {project}',
+  ].join('\n'),
+};
+
+export type MessageTemplates = Record<Locale, string>;
+
+/**
+ * Characters that cannot survive every hop (astral-plane symbols such as emoji)
+ * are dropped, so a message can never reach WhatsApp with a broken glyph.
+ */
+function sanitize(text: string): string {
+  return text
+    .replace(/\uFFFD/g, '')
+    .replace(/[\u{10000}-\u{10FFFF}]/gu, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export function renderTemplate(template: string, values: Partial<Record<TemplateVar, string>>): string {
+  const filled = template.replace(/\{(\w+)\}/g, (match, key: string) => {
+    if (!TEMPLATE_VARS.includes(key as TemplateVar)) return match;
+    const value = values[key as TemplateVar];
+    return value === undefined || value === null ? '' : String(value);
+  });
+  return sanitize(filled);
+}
+
 type LeadMessage = {
   locale: Locale;
+  templates?: Partial<MessageTemplates> | null;
   partnerName: string;
   partnerPhone?: string | null;
   code: string;
@@ -15,52 +70,23 @@ type LeadMessage = {
   direct?: boolean;
 };
 
-function partnerLine(locale: Locale, partnerName: string, partnerPhone: string | null | undefined, code: string): string {
-  const detail = partnerPhone ? ` — ${partnerPhone}` : '';
-  if (locale === 'en') return `Referred by partner: ${partnerName}${detail} — code ${code.toUpperCase()}`;
-  return `جاي عن طريق الشريك: ${partnerName}${detail} — كود ${code.toUpperCase()}`;
-}
-
 export function buildLeadMessage(input: LeadMessage): string {
-  const { locale, partnerName, partnerPhone, code, leadName, phone, description, direct } = input;
+  const { locale, templates, partnerName, partnerPhone, code, leadName, phone, description, direct } = input;
+  const template = templates?.[locale] || DEFAULT_TEMPLATES[locale];
   const project = description.trim();
 
-  if (direct) {
-    if (locale === 'en') {
-      return [
-        'Hello Archai 👋',
-        partnerLine(locale, partnerName, partnerPhone, code),
-        `Name: ${leadName}`,
-        `Phone: ${phone}`,
-        'I would like to talk now.',
-      ].join('\n');
-    }
-    return [
-      'مرحباً أراكي 👋',
-      partnerLine(locale, partnerName, partnerPhone, code),
-      `الاسم: ${leadName}`,
-      `الموبايل: ${phone}`,
-      'عايز أتكلم على طول.',
-    ].join('\n');
-  }
+  const values: Partial<Record<TemplateVar, string>> = {
+    partner: partnerName,
+    partnerPhone: partnerPhone ? String(partnerPhone) : '',
+    code: code.toUpperCase(),
+    leadName,
+    leadPhone: phone,
+    project: project || (locale === 'en' ? 'not specified' : 'مش محدد'),
+    directLine: locale === 'en' ? 'I would like to talk now.' : 'عايز أتكلم على طول.',
+  };
 
-  if (locale === 'en') {
-    return [
-      'Hello Archai 👋',
-      partnerLine(locale, partnerName, partnerPhone, code),
-      `Name: ${leadName}`,
-      `Phone: ${phone}`,
-      `Project: ${project || 'not specified'}`,
-    ].join('\n');
-  }
-
-  return [
-    'مرحباً أراكي 👋',
-    partnerLine(locale, partnerName, partnerPhone, code),
-    `الاسم: ${leadName}`,
-    `الموبايل: ${phone}`,
-    `المشروع: ${project || 'مش محدد'}`,
-  ].join('\n');
+  const text = renderTemplate(template, values);
+  return direct ? sanitize(`${text}\n${values.directLine ?? ''}`) : text;
 }
 
 export function whatsappLink(text: string): string {
@@ -76,13 +102,21 @@ export function phoneToWhatsApp(phone: string): string {
 
 export function buildDirectMessage(input: {
   locale: Locale;
+  templates?: Partial<MessageTemplates> | null;
   partnerName: string;
   partnerPhone?: string | null;
   code: string;
 }): string {
-  const { locale, partnerName, partnerPhone, code } = input;
-  if (locale === 'en') {
-    return ['Hello Archai 👋', partnerLine(locale, partnerName, partnerPhone, code), 'I would like to talk.'].join('\n');
-  }
-  return ['مرحباً أراكي 👋', partnerLine(locale, partnerName, partnerPhone, code), 'عايز أتكلم على طول.'].join('\n');
+  const { locale, templates, partnerName, partnerPhone, code } = input;
+  const template = templates?.[locale] || DEFAULT_TEMPLATES[locale];
+  const text = renderTemplate(template, {
+    partner: partnerName,
+    partnerPhone: partnerPhone ? String(partnerPhone) : '',
+    code: code.toUpperCase(),
+    leadName: '',
+    leadPhone: '',
+    project: '',
+  });
+  const line = locale === 'en' ? 'I would like to talk.' : 'عايز أتكلم على طول.';
+  return sanitize(`${text}\n${line}`);
 }

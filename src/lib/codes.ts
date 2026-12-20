@@ -25,12 +25,15 @@ export function transliterate(name: string): string {
 }
 
 export function baseSlug(name: string): string {
-  const latin = transliterate(name)
+  const words = transliterate(name)
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 18);
-  return latin || 'partner';
+    .replace(/[^a-z0-9\s-]+/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  // The first name alone reads better than the whole string ("sara" not "sara-altst").
+  const first = words[0] || '';
+  const candidate = (first.length >= 3 ? first : words.join('-')).slice(0, 12).replace(/-+$/g, '');
+  return candidate || 'partner';
 }
 
 export async function uniqueCode(name: string): Promise<string> {

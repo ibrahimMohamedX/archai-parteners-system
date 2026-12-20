@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { KeyRound, Pencil, Trash2, X } from 'lucide-react';
 import {
   deletePartnerAction,
@@ -19,6 +20,11 @@ export function PartnerCardActions({ m, partner }: { m: Messages; partner: Partn
   const [editOpen, setEditOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [editState, editAction, editPending] = useActionState(updatePartnerAction, null as PartnerEditState);
+  const router = useRouter();
+  useEffect(() => {
+    if (editState?.ok) router.refresh();
+  }, [editState, router]);
+
   const [resetState, resetAction, resetPending] = useActionState(resetPartnerPasswordAction, null as ResetState);
 
   return (

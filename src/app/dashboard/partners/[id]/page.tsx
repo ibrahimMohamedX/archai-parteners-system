@@ -149,7 +149,7 @@ export default async function PartnerDetailPage({
               : nextRate.kind === 'inactive'
                 ? m.projects.inactiveNote.replace('{n}', formatNumber(settings.inactivity_months, locale))
               : nextRate.kind === 'welcome'
-                ? m.projects.welcomeLeft
+                ? (nextRate.welcomeLeft === 1 ? m.projects.welcomeLeftOne : m.projects.welcomeLeft)
                     .replace('{n}', formatNumber(nextRate.welcomeLeft, locale))
                     .replace('{rate}', formatNumber(settings.welcome_rate, locale))
                 : plan

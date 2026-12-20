@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, QrCode, UserPlus, X } from 'lucide-react';
 import { createPartnerAction, type PartnerFormState } from '@/app/actions/partners';
 import { createAdminAction, type TeamFormState } from '@/app/actions/team';
@@ -18,6 +19,11 @@ function useOrigin(initial: string) {
 export function AddPartner({ m, siteUrl }: { m: Messages; siteUrl: string }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(createPartnerAction, null as PartnerFormState);
+  const router = useRouter();
+  useEffect(() => {
+    if (state?.ok) router.refresh();
+  }, [state, router]);
+
   const origin = useOrigin(siteUrl);
   const link = state?.partner ? `${origin}/r/${state.partner.code}` : '';
   const qr = state?.partner ? `/api/qr/${state.partner.code}` : null;

@@ -122,7 +122,7 @@ export default async function OverviewPage() {
                       formatNumber(commissionContext.settings.inactivity_months, locale)
                     )
                 : myRate?.kind === 'welcome'
-                  ? m.projects.welcomeLeft
+                  ? (myRate.welcomeLeft === 1 ? m.projects.welcomeLeftOne : m.projects.welcomeLeft)
                       .replace('{n}', formatNumber(myRate.welcomeLeft, locale))
                       .replace('{rate}', formatNumber(commissionContext.settings.welcome_rate, locale))
                   : myPlan

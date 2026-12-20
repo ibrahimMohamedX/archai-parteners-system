@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, X } from 'lucide-react';
 import { createProjectAction, updateProjectAction, type ProjectState } from '@/app/actions/projects';
 import type { Messages } from '@/lib/i18n';
@@ -11,6 +12,11 @@ type PartnerOption = { id: string; name: string };
 export function AddProject({ m, partners, leads }: { m: Messages; partners: PartnerOption[]; leads: PartnerOption[] }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(createProjectAction, null as ProjectState);
+  const router = useRouter();
+  useEffect(() => {
+    if (state?.ok) router.refresh();
+  }, [state, router]);
+
 
   if (!open) {
     return (

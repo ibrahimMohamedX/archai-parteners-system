@@ -77,11 +77,14 @@ export async function updateLeadStatusAction(formData: FormData): Promise<void> 
   const rawValue = String(formData.get('value') || '').trim();
   if (!id || !LEAD_STATUSES.includes(status)) return;
 
-  const lead = await one<{ id: string; partner_id: string; name: string }>(
-    'select id, partner_id, name from leads where id = $1',
+  const lead = await one<{ id: string; partner_id: string; name: string; status: LeadStatus }>(
+    'select id, partner_id, name, status from leads where id = $1',
     [id]
   );
   if (!lead) return;
+
+  // A lead that reached "اتفقنا" is a closed deal: it never goes back.
+  if (lead.status === 'won' && status !== 'won') return;
 
   await q('update leads set status = $1 where id = $2', [status, id]);
 

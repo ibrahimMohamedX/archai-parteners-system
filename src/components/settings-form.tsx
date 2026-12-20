@@ -1,14 +1,64 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, Trash2 } from 'lucide-react';
 import { saveSettingsAction, type SettingsState } from '@/app/actions/projects';
 import type { Messages } from '@/lib/i18n';
 import type { CommissionSettings, Plan } from '@/lib/commission';
+import { DEFAULT_TEMPLATES, TEMPLATE_VARS } from '@/lib/whatsapp';
+
+const VAR_LABEL: Record<string, string> = {
+  partner: 'varPartner',
+  partnerPhone: 'varPartnerPhone',
+  code: 'varCode',
+  leadName: 'varLeadName',
+  leadPhone: 'varLeadPhone',
+  project: 'varProject',
+  directLine: 'varDirect',
+};
 
 export function SettingsForm({ m, settings }: { m: Messages; settings: CommissionSettings }) {
   const [state, action, pending] = useActionState(saveSettingsAction, null as SettingsState);
+  const router = useRouter();
+  useEffect(() => {
+    if (state?.ok) router.refresh();
+  }, [state, router]);
+
   const [plans, setPlans] = useState<Plan[]>(settings.plans);
+  const [templates, setTemplates] = useState({
+    ar: settings.message_templates?.ar || DEFAULT_TEMPLATES.ar,
+    en: settings.message_templates?.en || DEFAULT_TEMPLATES.en,
+  });
+  const [activeLang, setActiveLang] = useState<'ar' | 'en'>('ar');
+  const arRef = useRef<HTMLTextAreaElement | null>(null);
+  const enRef = useRef<HTMLTextAreaElement | null>(null);
+
+  function insertVar(token: string) {
+    const el = activeLang === 'ar' ? arRef.current : enRef.current;
+    const current = templates[activeLang];
+    if (!el) {
+      setTemplates((prev) => ({ ...prev, [activeLang]: `${current}${token}` }));
+      return;
+    }
+    const start = el.selectionStart ?? current.length;
+    const end = el.selectionEnd ?? current.length;
+    const next = `${current.slice(0, start)}${token}${current.slice(end)}`;
+    setTemplates((prev) => ({ ...prev, [activeLang]: next }));
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + token.length, start + token.length);
+    });
+  }
+
+  const preview = templates[activeLang]
+    .replace(/\{partner\}/g, 'سارة التست')
+    .replace(/\{partnerPhone\}/g, '01099887766')
+    .replace(/\{code\}/g, 'SARA-QW5S')
+    .replace(/\{leadName\}/g, 'محمد أحمد')
+    .replace(/\{leadPhone\}/g, '01055556666')
+    .replace(/\{project\}/g, 'محتاج متجر إلكتروني')
+    .replace(/\{directLine\}/g, 'عايز أتكلم على طول.');
 
   function patchPlan(index: number, patch: Partial<Plan>) {
     setPlans((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -30,6 +80,8 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
   return (
     <form action={action} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <input type="hidden" name="plans" value={JSON.stringify(plans)} />
+      <input type="hidden" name="message_template_ar" value={templates.ar} />
+      <input type="hidden" name="message_template_en" value={templates.en} />
 
       <div className="grid-2">
         <div className="field">
@@ -130,6 +182,65 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
           {m.projects.addPlan}
         </button>
         <span className="form-note" style={{ marginTop: 10 }}>{m.projects.monthlyNote}</span>
+      </div>
+
+      <div className="field">
+        <label>{m.projects.templateTitle}</label>
+        <span className="form-note" style={{ marginTop: -4 }}>{m.projects.templateSub}</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          {TEMPLATE_VARS.map((token) => (
+            <button
+              key={token}
+              type="button"
+              className="pill pill-muted"
+              style={{ cursor: 'pointer', border: '1px dashed var(--border)' }}
+              onClick={() => insertVar(`{${token}}`)}
+              title={`{${token}}`}
+            >
+              {m.projects[VAR_LABEL[token] as keyof typeof m.projects]}
+            </button>
+          ))}
+        </div>
+        <div className="grid-2" style={{ marginTop: 10 }}>
+          <div className="field">
+            <label htmlFor="tpl-ar">{m.projects.templateArLabel}</label>
+            <textarea
+              id="tpl-ar"
+              ref={arRef}
+              className="textarea"
+              rows={5}
+              dir="rtl"
+              value={templates.ar}
+              onFocus={() => setActiveLang('ar')}
+              onChange={(event) => setTemplates((prev) => ({ ...prev, ar: event.target.value }))}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="tpl-en">{m.projects.templateEnLabel}</label>
+            <textarea
+              id="tpl-en"
+              ref={enRef}
+              className="textarea"
+              rows={5}
+              dir="ltr"
+              value={templates.en}
+              onFocus={() => setActiveLang('en')}
+              onChange={(event) => setTemplates((prev) => ({ ...prev, en: event.target.value }))}
+            />
+          </div>
+        </div>
+        <div className="created-box" style={{ whiteSpace: 'pre-wrap', direction: activeLang === 'ar' ? 'rtl' : 'ltr', marginTop: 8 }}>
+          <b style={{ display: 'block', marginBottom: 6 }}>{m.projects.templatePreview}</b>
+          {preview}
+        </div>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          style={{ alignSelf: 'flex-start', marginTop: 8 }}
+          onClick={() => setTemplates({ ar: DEFAULT_TEMPLATES.ar, en: DEFAULT_TEMPLATES.en })}
+        >
+          {m.projects.templateReset}
+        </button>
       </div>
 
       {state?.error ? <div className="form-error">{state.error}</div> : null}

@@ -7,6 +7,7 @@ export type CommissionSettings = {
   plans: Plan[];
   currency: string;
   inactivity_months: number;
+  message_templates: { ar: string; en: string };
 };
 
 export const DEFAULT_PLANS: Plan[] = [
@@ -22,6 +23,7 @@ export const DEFAULT_SETTINGS: CommissionSettings = {
   plans: DEFAULT_PLANS,
   currency: 'EGP',
   inactivity_months: 2,
+  message_templates: { ar: '', en: '' },
 };
 
 export type ClosedDeal = { value: number | null; closed_at?: string | null };
@@ -88,6 +90,10 @@ export function normalizeSettings(settings: CommissionSettings): CommissionSetti
     plans: normalizePlans(settings.plans),
     currency: (settings.currency || 'EGP').toUpperCase().slice(0, 6),
     inactivity_months: Math.max(0, Math.trunc(num(settings.inactivity_months) ?? DEFAULT_SETTINGS.inactivity_months)),
+    message_templates: {
+      ar: String(settings.message_templates?.ar ?? ''),
+      en: String(settings.message_templates?.en ?? ''),
+    },
   };
 }
 

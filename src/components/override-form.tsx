@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { setPartnerOverrideAction, type ProjectState } from '@/app/actions/projects';
 import type { Messages } from '@/lib/i18n';
 
@@ -14,6 +15,11 @@ export function OverrideForm({
   override: number | null;
 }) {
   const [state, action, pending] = useActionState(setPartnerOverrideAction, null as ProjectState);
+  const router = useRouter();
+  useEffect(() => {
+    if (state?.ok) router.refresh();
+  }, [state, router]);
+
 
   return (
     <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { KeyRound, Pencil, Trash2, X } from 'lucide-react';
 import {
   deleteAdminAction,
@@ -25,6 +26,11 @@ export function TeamRowActions({
   const [editOpen, setEditOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [editState, editAction, editPending] = useActionState(updateAdminAction, null as AdminEditState);
+  const router = useRouter();
+  useEffect(() => {
+    if (editState?.ok) router.refresh();
+  }, [editState, router]);
+
   const [resetState, resetAction, resetPending] = useActionState(resetAdminPasswordAction, null as AdminResetState);
 
   return (
