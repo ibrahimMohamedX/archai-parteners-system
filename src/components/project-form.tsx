@@ -93,7 +93,7 @@ export function AddProject({ m, partners, leads }: { m: Messages; partners: Part
               </div>
               <div className="field">
                 <label htmlFor="pr-status">{m.projects.status}</label>
-                <Select id="pr-status" name="status" defaultValue="won">
+                <Select id="pr-status" name="status" defaultValue="open">
                   <option value="open">{m.projects.statusOpen}</option>
                   <option value="won">{m.projects.statusWon}</option>
                   <option value="lost">{m.projects.statusLost}</option>
