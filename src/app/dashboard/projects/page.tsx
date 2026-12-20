@@ -1,3 +1,4 @@
+import { Select } from '@/components/select';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { requireUser } from '@/lib/auth';
@@ -95,21 +96,21 @@ export default async function ProjectsPage({
           <Search size={16} />
           <input name="q" defaultValue={params.q || ''} placeholder={m.projects.searchPlaceholder} aria-label={m.projects.searchPlaceholder} />
         </div>
-        <select name="status" className="select" defaultValue={params.status || 'all'} aria-label={m.projects.status}>
+        <Select name="status" defaultValue={params.status || 'all'} aria-label={m.projects.status}>
           <option value="all">{m.projects.allStatuses}</option>
           <option value="open">{m.projects.statusOpen}</option>
           <option value="won">{m.projects.statusWon}</option>
           <option value="lost">{m.projects.statusLost}</option>
-        </select>
+        </Select>
         {isAdmin ? (
-          <select name="partner" className="select" defaultValue={params.partner || 'all'} aria-label={m.projects.partner}>
+          <Select name="partner" defaultValue={params.partner || 'all'} aria-label={m.projects.partner}>
             <option value="all">{m.dash.filterPartner}</option>
             {partners.map((partner) => (
               <option key={partner.id} value={partner.id}>
                 {partner.name}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
         <DateField id="pr-from" name="from" defaultValue={params.from || ''} locale={locale} label={m.metrics.from} width={120} />
         <DateField id="pr-to" name="to" defaultValue={params.to || ''} locale={locale} label={m.metrics.to} width={120} />

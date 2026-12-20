@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@/components/select';
 import { useActionState, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, X } from 'lucide-react';
@@ -53,7 +54,7 @@ export function AddProject({ m, partners, leads }: { m: Messages; partners: Part
           <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="field">
               <label htmlFor="pr-partner">{m.projects.partner}</label>
-              <select id="pr-partner" name="partner_id" className="select" required defaultValue="">
+              <Select id="pr-partner" name="partner_id" required defaultValue="">
                 <option value="" disabled>
                   {m.projects.partner}
                 </option>
@@ -62,21 +63,21 @@ export function AddProject({ m, partners, leads }: { m: Messages; partners: Part
                     {partner.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             {leads.length ? (
               <div className="field">
                 <label htmlFor="pr-lead">
                   {m.projects.lead} <span className="optional">{m.common.optional}</span>
                 </label>
-                <select id="pr-lead" name="lead_id" className="select" defaultValue="">
+                <Select id="pr-lead" name="lead_id" defaultValue="">
                   <option value="">{m.projects.noLead}</option>
                   {leads.map((lead) => (
                     <option key={lead.id} value={lead.id}>
                       {lead.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             ) : null}
             <div className="field">
@@ -92,11 +93,11 @@ export function AddProject({ m, partners, leads }: { m: Messages; partners: Part
               </div>
               <div className="field">
                 <label htmlFor="pr-status">{m.projects.status}</label>
-                <select id="pr-status" name="status" className="select" defaultValue="won">
+                <Select id="pr-status" name="status" defaultValue="won">
                   <option value="open">{m.projects.statusOpen}</option>
                   <option value="won">{m.projects.statusWon}</option>
                   <option value="lost">{m.projects.statusLost}</option>
-                </select>
+                </Select>
               </div>
             </div>
             {state?.error ? <div className="form-error">{state.error}</div> : null}
@@ -141,11 +142,11 @@ export function EditProject({ m, project, locale }: { m: Messages; project: Proj
         </div>
         <div className="field">
           <label htmlFor="ep-status">{m.projects.status}</label>
-          <select id="ep-status" name="status" className="select" defaultValue={project.status}>
+          <Select id="ep-status" name="status" defaultValue={project.status}>
             <option value="open">{m.projects.statusOpen}</option>
             <option value="won">{m.projects.statusWon}</option>
             <option value="lost">{m.projects.statusLost}</option>
-          </select>
+          </Select>
         </div>
       </div>
       <DateField id="ep-closed" name="closed_at" defaultValue={closed} locale={locale} label={m.projects.closedAt} />

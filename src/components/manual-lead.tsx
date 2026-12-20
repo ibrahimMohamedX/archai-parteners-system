@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@/components/select';
 import { useActionState, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, X } from 'lucide-react';
@@ -47,13 +48,13 @@ export function ManualLead({ m, partners }: { m: Messages; partners: { id: strin
           </div>
           <div className="field">
             <label htmlFor="ml-partner">{m.dash.addLeadPartner}</label>
-            <select id="ml-partner" name="partner_id" className="select" required>
+            <Select id="ml-partner" name="partner_id" required>
               {partners.map((partner) => (
                 <option key={partner.id} value={partner.id}>
                   {partner.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="field">
             <label htmlFor="ml-desc">

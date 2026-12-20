@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@/components/select';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { LEAD_STATUSES, type LeadStatus } from '@/lib/types';
@@ -40,8 +41,7 @@ export function LeadFilters({
         <Search size={16} />
         <input name="q" defaultValue={params.get('q') || ''} placeholder={searchPlaceholder} aria-label={searchPlaceholder} />
       </form>
-      <select
-        className="select"
+      <Select
         defaultValue={params.get('status') || 'all'}
         aria-label={allStatuses}
         onChange={(event) => update('status', event.target.value)}
@@ -52,9 +52,8 @@ export function LeadFilters({
             {statusLabels[value]}
           </option>
         ))}
-      </select>
-      <select
-        className="select"
+      </Select>
+      <Select
         defaultValue={params.get('partner') || 'all'}
         aria-label={allPartners}
         onChange={(event) => update('partner', event.target.value)}
@@ -65,7 +64,7 @@ export function LeadFilters({
             {partner.name}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }
