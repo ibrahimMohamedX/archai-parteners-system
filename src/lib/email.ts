@@ -30,10 +30,11 @@ export function emailConfigured(): boolean {
   return Boolean(c.service && c.template && c.publicKey);
 }
 
-export async function sendPasswordResetCode(input: {
+async function sendCode(input: {
   to: string;
   name: string;
   code: string;
+  purpose: string;
 }): Promise<EmailResult> {
   if (!emailConfigured()) return { ok: false, reason: 'not_configured' };
 
@@ -48,6 +49,7 @@ export async function sendPasswordResetCode(input: {
       code: input.code,
       app_name: 'Archai Partners',
       expires_minutes: '15',
+      purpose: input.purpose,
     },
   };
 
@@ -61,4 +63,13 @@ export async function sendPasswordResetCode(input: {
   } catch {
     return { ok: false, reason: 'failed' };
   }
+}
+
+export function sendPasswordResetCode(input: { to: string; name: string; code: string }): Promise<EmailResult> {
+  return sendCode({ ...input, purpose: 'reset' });
+}
+
+/** Sent to a partner's NEW address when an admin changes it; the change applies once the code comes back. */
+export function sendEmailChangeCode(input: { to: string; name: string; code: string }): Promise<EmailResult> {
+  return sendCode({ ...input, purpose: 'email_change' });
 }

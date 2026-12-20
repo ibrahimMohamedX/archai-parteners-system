@@ -12,6 +12,8 @@ import { PartnerCardActions } from '@/components/partner-card-actions';
 import { OverrideForm } from '@/components/override-form';
 import { LeadTable } from '@/components/lead-table';
 import { ShareLink } from '@/components/share-link';
+import { PartnerContactCard } from '@/components/partner-contact-forms';
+import { pendingEmailChange } from '@/lib/contact-changes';
 import { formatDate, formatNumber, initials } from '@/lib/format';
 import { siteOrigin } from '@/lib/origin';
 
@@ -34,6 +36,8 @@ export default async function PartnerDetailPage({
   const siteUrl = await siteOrigin();
   const from = query.from ? `${query.from}T00:00:00` : null;
   const to = query.to ? `${query.to}T23:59:59.999` : null;
+
+  const pendingChange = await pendingEmailChange(partner.id);
 
   const [leads, totalLeads, metrics, context, summary, projects] = await Promise.all([
     listLeads({ partnerId: partner.id, limit: 20 }),
@@ -275,6 +279,14 @@ export default async function PartnerDetailPage({
             <OverrideForm m={m} partnerId={partner.id} override={context.override} />
           </div>
         </section>
+
+        <PartnerContactCard
+          m={m}
+          partnerId={partner.id}
+          email={partner.email || null}
+          facebook={partner.facebook || null}
+          pendingEmail={pendingChange?.new_email || null}
+        />
 
         <section className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="panel-head">

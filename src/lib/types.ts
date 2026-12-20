@@ -9,6 +9,7 @@ export type Partner = {
   name: string;
   phone: string;
   email: string | null;
+  facebook?: string | null;
   code: string;
   active: boolean;
   created_at: string;

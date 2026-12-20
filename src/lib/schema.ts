@@ -114,4 +114,18 @@ create index if not exists projects_lead_idx on projects (lead_id);
 create index if not exists projects_status_idx on projects (status);
 create index if not exists projects_closed_idx on projects (closed_at desc);
 create index if not exists projects_partner_closed_idx on projects (partner_id, closed_at desc);
+
+-- ---------- admin-initiated contact changes ----------
+create table if not exists partner_contact_changes (
+  id uuid primary key default gen_random_uuid(),
+  partner_id uuid not null references partners(id) on delete cascade,
+  new_email text not null,
+  code_hash text not null,
+  attempts int not null default 0,
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists partner_contact_changes_idx on partner_contact_changes (partner_id, created_at desc);
 `;
