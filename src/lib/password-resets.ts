@@ -23,7 +23,7 @@ export async function createResetRequest(userId: string, delivered: boolean): Pr
   return code;
 }
 
-export type ResetCheck = { ok: true; id: string } | { ok: false; reason: 'not_found' | 'expired' | 'attempts' };
+export type ResetCheck = { ok: true; id: string } | { ok: false; reason: 'not_found' | 'expired' | 'attempts' | 'mismatch' };
 
 export async function checkResetCode(userId: string, code: string): Promise<ResetCheck> {
   const row = await one<{ id: string; code_hash: string; attempts: number; expired: boolean }>(
@@ -43,7 +43,7 @@ export async function checkResetCode(userId: string, code: string): Promise<Rese
   );
   if (!matches) {
     await q('update password_resets set attempts = attempts + 1 where id = $1', [row.id]);
-    return { ok: false, reason: 'attempts' };
+    return { ok: false, reason: 'mismatch' };
   }
   return { ok: true, id: row.id };
 }
