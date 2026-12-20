@@ -65,6 +65,21 @@ alter table settings add column if not exists message_template_en text;
 
 insert into settings (id) values (1) on conflict (id) do nothing;
 
+create table if not exists partner_applications (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  phone text not null,
+  email text,
+  facebook text,
+  note text,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now(),
+  decided_at timestamptz,
+  partner_id uuid references partners(id) on delete set null
+);
+
+create index if not exists partner_applications_status_idx on partner_applications (status, created_at desc);
+
 create table if not exists password_resets (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references users(id) on delete cascade,

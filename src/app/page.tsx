@@ -19,6 +19,9 @@ export default async function HomePage() {
         <div className="pub-nav-actions">
           <LangToggle current={locale} labels={{ ar: 'عربي', en: 'EN' }} />
           <ThemeToggle current={theme} labels={themeLabels} />
+          <Link className="btn btn-ghost btn-sm" href="/apply">
+            {m.apply.linkApply}
+          </Link>
           <Link className="btn btn-ghost btn-sm" href="/login">
             {m.landing.navLogin}
           </Link>
