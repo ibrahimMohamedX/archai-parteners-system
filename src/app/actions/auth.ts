@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { one } from '@/lib/db';
 import { createSession, destroySession, hashPassword, verifyPassword } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
-import { countUsers, findPartnerUserByPhone } from '@/lib/queries';
+import { countUsers, findPartnerUserByCode, findPartnerUserByPhone } from '@/lib/queries';
 
 export type AuthState = { error?: string } | null;
 
@@ -23,6 +23,11 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
 
   if (identifier.includes('@')) {
     user = await byEmail(identifier);
+    // A partner who filled in a real email on the profile page keeps their
+    // original <code>@archai.partners sign-in working.
+    if (!user && identifier.toLowerCase().endsWith('@archai.partners')) {
+      user = await findPartnerUserByCode(identifier.split('@')[0]);
+    }
   } else {
     const digits = identifier.replace(/[^0-9]/g, '');
     const tail = digits.slice(-9);

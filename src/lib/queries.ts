@@ -80,6 +80,13 @@ export async function findPartnerUserByPhone(tail: string): Promise<{ id: string
   );
 }
 
+export async function findPartnerUserByCode(code: string): Promise<{ id: string; password_hash: string; active: boolean } | null> {
+  return one<{ id: string; password_hash: string; active: boolean }>(
+    "select u.id, u.password_hash, u.active from users u join partners p on p.id = u.partner_id where u.role = 'partner' and lower(p.code) = $1 order by u.created_at asc limit 1",
+    [code.trim().toLowerCase()]
+  );
+}
+
 export async function countAdmins(): Promise<number> {
   const row = await one<{ count: number }>("select count(*)::int as count from users where role = 'admin'");
   return row?.count ?? 0;
