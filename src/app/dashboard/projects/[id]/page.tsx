@@ -92,7 +92,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </div>
         </section>
 
-        {isAdmin ? <EditProject m={m} project={project} /> : null}
+        {isAdmin ? <EditProject m={m} project={project} locale={locale} /> : null}
       </div>
     </>
   );

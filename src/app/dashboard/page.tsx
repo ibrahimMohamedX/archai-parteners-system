@@ -8,7 +8,7 @@ import { getMessages } from '@/lib/i18n-server';
 import { getPartnerById, getStats, listLeads, topPartners } from '@/lib/queries';
 import { partnerCommissionContext, partnerCommissionSummary } from '@/lib/projects';
 import { rateForDeal } from '@/lib/commission';
-import { formatNumber, initials } from '@/lib/format';
+import { formatNumber, initials, hourInZone } from '@/lib/format';
 import { siteOrigin } from '@/lib/origin';
 
 export const dynamic = 'force-dynamic';
@@ -35,7 +35,7 @@ export default async function OverviewPage() {
   const siteUrl = await siteOrigin();
   const qr = partner ? `/api/qr/${partner.code}` : null;
 
-  const hour = new Date().getHours();
+  const hour = hourInZone();
   const greeting = (hour < 12 ? m.dash.greetingMorning : m.dash.greetingEvening).replace(
     '{name}',
     (isAdmin ? user.name : partner?.name || user.name).split(' ')[0]

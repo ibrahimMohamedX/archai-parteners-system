@@ -13,6 +13,7 @@ import { OverrideForm } from '@/components/override-form';
 import { LeadTable } from '@/components/lead-table';
 import { ShareLink } from '@/components/share-link';
 import { PartnerContactCard } from '@/components/partner-contact-forms';
+import { DateField } from '@/components/date-field';
 import { pendingEmailChange } from '@/lib/contact-changes';
 import { formatDate, formatNumber, initials } from '@/lib/format';
 import { siteOrigin } from '@/lib/origin';
@@ -99,14 +100,8 @@ export default async function PartnerDetailPage({
       </div>
 
       <form className="toolbar" method="get" action={`/dashboard/partners/${partner.id}`}>
-        <div className="field" style={{ gap: 4 }}>
-          <label htmlFor="pd-from">{m.metrics.from}</label>
-          <input id="pd-from" name="from" type="date" className="input" style={{ width: 'auto' }} defaultValue={query.from || ''} dir="ltr" />
-        </div>
-        <div className="field" style={{ gap: 4 }}>
-          <label htmlFor="pd-to">{m.metrics.to}</label>
-          <input id="pd-to" name="to" type="date" className="input" style={{ width: 'auto' }} defaultValue={query.to || ''} dir="ltr" />
-        </div>
+        <DateField id="pd-from" name="from" defaultValue={query.from || ''} locale={locale} label={m.metrics.from} />
+        <DateField id="pd-to" name="to" defaultValue={query.to || ''} locale={locale} label={m.metrics.to} />
         <button className="btn btn-ghost btn-sm" type="submit">
           {m.metrics.apply}
         </button>

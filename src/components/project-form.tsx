@@ -4,7 +4,9 @@ import { useActionState, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, X } from 'lucide-react';
 import { createProjectAction, updateProjectAction, type ProjectState } from '@/app/actions/projects';
-import type { Messages } from '@/lib/i18n';
+import type { Locale, Messages } from '@/lib/i18n';
+import { DateField } from '@/components/date-field';
+import { isoDay } from '@/lib/format';
 import type { ProjectRow } from '@/lib/projects';
 
 type PartnerOption = { id: string; name: string };
@@ -113,11 +115,9 @@ export function AddProject({ m, partners, leads }: { m: Messages; partners: Part
   );
 }
 
-export function EditProject({ m, project }: { m: Messages; project: ProjectRow }) {
+export function EditProject({ m, project, locale }: { m: Messages; project: ProjectRow; locale: Locale }) {
   const [state, action, pending] = useActionState(updateProjectAction, null as ProjectState);
-  const closed = project.closed_at
-    ? new Date(project.closed_at as unknown as string).toISOString().slice(0, 10)
-    : '';
+  const closed = project.closed_at ? isoDay(project.closed_at as unknown as string) : '';
 
   return (
     <form action={action} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -148,10 +148,7 @@ export function EditProject({ m, project }: { m: Messages; project: ProjectRow }
           </select>
         </div>
       </div>
-      <div className="field">
-        <label htmlFor="ep-closed">{m.projects.closedAt}</label>
-        <input id="ep-closed" name="closed_at" type="date" className="input" dir="ltr" defaultValue={closed} />
-      </div>
+      <DateField id="ep-closed" name="closed_at" defaultValue={closed} locale={locale} label={m.projects.closedAt} />
       {state?.error ? <div className="form-error">{state.error}</div> : null}
       {state?.ok ? <div className="form-ok">{m.projects.saved}</div> : null}
       <button className="btn btn-primary btn-sm" disabled={pending} style={{ alignSelf: 'flex-start' }}>

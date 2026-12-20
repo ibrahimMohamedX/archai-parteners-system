@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
+import { DateField } from '@/components/date-field';
 import { listPartners } from '@/lib/queries';
 import { countProjects, listProjects, partnerMetrics } from '@/lib/projects';
 import { AddProject } from '@/components/project-form';
@@ -110,8 +111,8 @@ export default async function ProjectsPage({
             ))}
           </select>
         ) : null}
-        <input name="from" type="date" className="input" style={{ width: 'auto' }} defaultValue={params.from || ''} dir="ltr" aria-label={m.metrics.from} />
-        <input name="to" type="date" className="input" style={{ width: 'auto' }} defaultValue={params.to || ''} dir="ltr" aria-label={m.metrics.to} />
+        <DateField id="pr-from" name="from" defaultValue={params.from || ''} locale={locale} label={m.metrics.from} width={120} />
+        <DateField id="pr-to" name="to" defaultValue={params.to || ''} locale={locale} label={m.metrics.to} width={120} />
         <button className="btn btn-ghost btn-sm" type="submit">
           {m.metrics.apply}
         </button>

@@ -437,8 +437,8 @@ const ar = {
     description: 'نظام شركاء أراكي سوليوشنز: لينك وكود لكل شريك، تسجيل الليدز، وتسليمها لفريق أراكي على واتساب.',
   },
   partnerContact: {
-    title: 'بيانات الشريك',
-    sub: 'الإيميل والفيسبوك. الشريك بيملاها مرة واحدة، وبعد كده التعديل من هنا بس.',
+    title: 'الإيميل والفيسبوك',
+    sub: 'الشريك بيملاها مرة واحدة، وبعد كده التعديل من هنا بس.',
     email: 'الإيميل',
     facebook: 'لينك فيسبوك',
     none: 'مش متسجل',
@@ -899,8 +899,8 @@ const en: Messages = {
     description: 'Archai Solutions partner system: a link and code per partner, lead capture, and WhatsApp handoff to the Archai team.',
   },
   partnerContact: {
-    title: 'Partner contact details',
-    sub: 'Email and Facebook. The partner fills them once; after that only an admin can change them.',
+    title: 'Email and Facebook',
+    sub: 'The partner fills them once; after that only an admin can change them.',
     email: 'Email',
     facebook: 'Facebook link',
     none: 'Not set',
