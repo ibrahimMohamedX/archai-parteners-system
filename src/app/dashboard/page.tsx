@@ -7,6 +7,7 @@ import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { getPartnerById, getStats, listLeads, topPartners } from '@/lib/queries';
 import { partnerCommissionContext, partnerCommissionSummary } from '@/lib/projects';
+import { ensureAdminCode } from '@/lib/admin-codes';
 import { rateForDeal } from '@/lib/commission';
 import { formatNumber, initials, hourInZone } from '@/lib/format';
 import { siteOrigin } from '@/lib/origin';
@@ -33,7 +34,8 @@ export default async function OverviewPage() {
   const myNextPlan = myRate?.nextPlan ?? null;
 
   const siteUrl = await siteOrigin();
-  const qr = partner ? `/api/qr/${partner.code}` : null;
+  const adminCode = isAdmin ? await ensureAdminCode(user.id, user.name) : null;
+  const qr = partner ? `/api/qr/${partner.code}` : adminCode ? `/api/qr/${adminCode}` : null;
 
   const hour = hourInZone();
   const greeting = (hour < 12 ? m.dash.greetingMorning : m.dash.greetingEvening).replace(
@@ -201,6 +203,26 @@ export default async function OverviewPage() {
             <small>{m.dash.qrHint}</small>
           </div>
         </div>
+      ) : null}
+
+      {isAdmin && adminCode ? (
+        <section className="card" style={{ padding: 16, marginBottom: 18, display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/api/qr/${adminCode}`} alt={`QR ${adminCode.toUpperCase()}`} width={84} height={84} decoding="async" />
+          <div className="grow">
+            <div className="muted" style={{ fontSize: 12 }}>{m.admins.code}</div>
+            <b dir="ltr" style={{ fontSize: 16 }}>{adminCode.toUpperCase()}</b>
+            <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{m.dash.linkHint}</div>
+            <a dir="ltr" href={`${siteUrl}/r/${adminCode}`} style={{ fontSize: 12 }}>
+              {siteUrl}/r/{adminCode}
+            </a>
+          </div>
+          <CopyButton value={`${siteUrl}/r/${adminCode}`} label={m.common.copy} copiedLabel={m.common.copied} />
+          <a className="btn btn-qr btn-sm" href={`/api/qr/${adminCode}`} download={`archai-admin-${adminCode}.png`} target="_blank" rel="noopener">
+            <QrCode size={15} />
+            {m.dash.downloadQr}
+          </a>
+        </section>
       ) : null}
 
       {isAdmin ? (

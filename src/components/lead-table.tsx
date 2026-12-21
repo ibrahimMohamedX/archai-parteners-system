@@ -11,12 +11,14 @@ export function LeadTable({
   m,
   isAdmin,
   showPartner = true,
+  vipLabel,
 }: {
   leads: Lead[];
   locale: Locale;
   m: Messages;
   isAdmin: boolean;
   showPartner?: boolean;
+  vipLabel?: string;
 }) {
   if (!leads.length) {
     return (
@@ -55,6 +57,11 @@ export function LeadTable({
                       <span>
                         <b>
                           <a href={`/dashboard/leads/${lead.id}`}>{lead.name}</a>
+                          {lead.admin_id ? (
+                            <span className="pill pill-violet" style={{ marginInlineStart: 8, height: 20, fontSize: 10 }}>
+                              {vipLabel || m.adminLead.vip}
+                            </span>
+                          ) : null}
                           {lead.duplicate ? (
                             <span className="pill pill-muted" style={{ marginInlineStart: 8, height: 20, fontSize: 10 }}>
                               {m.dash.duplicate}
@@ -67,9 +74,9 @@ export function LeadTable({
                   </td>
                   {isAdmin && showPartner ? (
                     <td data-label={m.dash.tablePartner}>
-                      <b style={{ fontWeight: 600 }}>{lead.partner_name}</b>
+                      <b style={{ fontWeight: 600 }}>{lead.partner_name || lead.admin_name}</b>
                       <div className="faint mono" style={{ fontSize: 11 }}>
-                        {lead.partner_code?.toUpperCase()}
+                        {lead.partner_code?.toUpperCase() || (lead.admin_name ? m.adminLead.via : '')}
                       </div>
                     </td>
                   ) : null}

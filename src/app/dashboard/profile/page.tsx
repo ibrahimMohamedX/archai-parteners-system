@@ -2,6 +2,9 @@ import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { one } from '@/lib/db';
 import { AdminProfileForm, ProfileDetailsForm, ProfilePasswordForm } from '@/components/profile-forms';
+import { ensureAdminCode } from '@/lib/admin-codes';
+import { CopyButton } from '@/components/copy-button';
+import { siteOrigin } from '@/lib/origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +35,10 @@ export default async function ProfilePage() {
     faculty: string | null;
     university: string | null;
   }>('select email, phone, facebook, faculty, university from users where id = $1', [user.id]);
+
+  // An admin has his own referral code and link, exactly like a partner.
+  const adminCode = user.partnerId ? null : await ensureAdminCode(user.id, user.name);
+  const siteUrl = adminCode ? await siteOrigin() : null;
 
   return (
     <>
@@ -84,6 +91,21 @@ export default async function ProfilePage() {
                 {m.profile.adminSub}
               </p>
             </div>
+            {adminCode && siteUrl ? (
+              <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 14, display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/qr/${adminCode}`} alt={`QR ${adminCode.toUpperCase()}`} width={72} height={72} />
+                <div className="grow">
+                  <div className="muted" style={{ fontSize: 12 }}>{m.admins.code}</div>
+                  <b dir="ltr">{adminCode.toUpperCase()}</b>
+                  <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{m.dash.linkHint}</div>
+                  <a dir="ltr" href={`${siteUrl}/r/${adminCode}`} style={{ fontSize: 12 }}>
+                    {siteUrl}/r/{adminCode}
+                  </a>
+                </div>
+                <CopyButton value={`${siteUrl}/r/${adminCode}`} label={m.common.copy} copiedLabel={m.common.copied} />
+              </div>
+            ) : null}
             <AdminProfileForm
               m={m}
               user={{

@@ -496,6 +496,17 @@ const ar = {
     records: 'سجلات',
     none: 'مفيش تكرار ظاهر في البيانات الحالية.',
   },
+  adminLead: {
+    title: 'ليدز الأدمنز',
+    sub: 'ليدز جاية من لينك أدمن، مش من شريك. دول عملاء مميزين.',
+    via: 'عن طريق الأدمن',
+    vip: 'مميز',
+    templateTitle: 'رسالة واتساب لليدز الأدمنز',
+    templateSub: 'رسالة لوحدها لليد اللي جاي عن طريق أدمن، وبتقول اسم الأدمن. الليد العادي مش بيتأثر.',
+    vipTitle: 'علامة العميل المميز',
+    vipHint: 'الكلمة اللي بتظهر جنب الليد الجاي من أدمن. سيبها فاضية عشان تستخدم الافتراضي.',
+    empty: 'مفيش ليدز جاية من أدمنز لسه.',
+  },
 };
 
 export type Messages = typeof ar;
@@ -993,6 +1004,17 @@ const en: Messages = {
     pending: 'Waiting',
     records: 'records',
     none: 'No duplicates show in the current data.',
+  },
+  adminLead: {
+    title: 'Admin leads',
+    sub: 'Leads that came from an admin link, not a partner. These are distinguished clients.',
+    via: 'Through the admin',
+    vip: 'Featured',
+    templateTitle: 'WhatsApp message for admin leads',
+    templateSub: 'A separate message for leads that arrive through an admin, naming the admin. Ordinary partner leads are untouched.',
+    vipTitle: 'Distinguished client label',
+    vipHint: 'The word shown next to a lead that came from an admin. Leave it empty to use the default.',
+    empty: 'No admin leads yet.',
   },
 };
 
