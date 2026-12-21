@@ -5,7 +5,14 @@ import { uniqueCode } from './codes';
 export async function ensureAdminCode(userId: string, name: string): Promise<string> {
   const row = await one<{ code: string | null }>('select code from users where id = $1', [userId]);
   if (row?.code) return row.code;
-  const code = await uniqueCode(name);
+  // An admin code lives in the same namespace as partner codes, and the public
+  // page checks partners first, so it must not collide with a partner's code.
+  let code = await uniqueCode(name);
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const clash = await one<{ id: string }>('select id from users where lower(code) = lower($1)', [code]);
+    if (!clash) break;
+    code = await uniqueCode(name);
+  }
   await q('update users set code = $1 where id = $2', [code, userId]);
   return code;
 }
