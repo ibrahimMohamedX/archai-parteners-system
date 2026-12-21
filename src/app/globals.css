@@ -1109,3 +1109,12 @@ html[dir='rtl'] .hero h1 { line-height: 1.35; }
   padding: 12px 14px; font-size: 14px; font-weight: 600; line-height: 1.5;
 }
 [data-theme='dark'] .banner-error { background: rgba(255, 107, 122, 0.16); color: #ffb3bb; border-color: rgba(255, 107, 122, 0.4); }
+
+/* Success gets its own banner; a red box for good news reads as a failure. */
+.banner-success {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--green-soft); color: var(--green);
+  border: 1px solid rgba(14, 159, 110, 0.35); border-radius: 12px;
+  padding: 12px 14px; font-size: 14px; font-weight: 600; line-height: 1.5;
+}
+[data-theme='dark'] .banner-success { border-color: rgba(52, 211, 153, 0.4); }

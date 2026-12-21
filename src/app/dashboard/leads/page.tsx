@@ -25,10 +25,10 @@ export default async function LeadsPage({
   const partnerId = isAdmin ? partnerFilter : user.partnerId;
 
   const page = Math.max(1, Number(params.page || '1') || 1);
-  const perPage = 25;
+  const perPage = 50;
   // The admin-origin leads have their own section, so they get their own page too.
   const adminPage = Math.max(1, Number(params.apage || '1') || 1);
-  const adminPerPage = 20;
+  const adminPerPage = 50;
   // Admin-origin leads are shown in their own section, not in the main list.
   const track = params.track && params.track !== 'all' ? params.track : null;
   const filters = { partnerId, status: params.status, search: params.q, track, excludeAdmin: isAdmin };
