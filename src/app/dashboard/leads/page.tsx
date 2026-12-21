@@ -25,7 +25,8 @@ export default async function LeadsPage({
 
   const page = Math.max(1, Number(params.page || '1') || 1);
   const perPage = 25;
-  const filters = { partnerId, status: params.status, search: params.q };
+  // Admin-origin leads are shown in their own section, not in the main list.
+  const filters = { partnerId, status: params.status, search: params.q, excludeAdmin: isAdmin };
 
   const [leads, total, partners, adminLeads, settings] = await Promise.all([
     listLeads({ ...filters, limit: perPage, offset: (page - 1) * perPage }),

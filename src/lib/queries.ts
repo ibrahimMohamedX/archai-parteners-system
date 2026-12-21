@@ -97,7 +97,12 @@ export async function countRows(table: 'partners' | 'leads' | 'users'): Promise<
   return row?.count ?? 0;
 }
 
-function leadFilters(options: { partnerId?: string | null; status?: string | null; search?: string | null }) {
+function leadFilters(options: {
+  partnerId?: string | null;
+  status?: string | null;
+  search?: string | null;
+  excludeAdmin?: boolean;
+}) {
   const where: string[] = [];
   const params: any[] = [];
 
@@ -109,6 +114,8 @@ function leadFilters(options: { partnerId?: string | null; status?: string | nul
     params.push(options.status);
     where.push(`l.status = $${params.length}`);
   }
+  // Admin leads have their own section, so the main list leaves them out.
+  if (options.excludeAdmin) where.push('l.admin_id is null');
   if (options.search) {
     params.push(`%${options.search.trim()}%`);
     where.push(`(l.name ilike $${params.length} or l.phone ilike $${params.length})`);
@@ -121,6 +128,7 @@ export async function listLeads(options: {
   partnerId?: string | null;
   status?: string | null;
   search?: string | null;
+  excludeAdmin?: boolean;
   limit?: number;
   offset?: number;
 } = {}): Promise<Lead[]> {
@@ -143,7 +151,12 @@ export async function listLeads(options: {
   );
 }
 
-export async function countLeads(options: { partnerId?: string | null; status?: string | null; search?: string | null } = {}): Promise<number> {
+export async function countLeads(options: {
+  partnerId?: string | null;
+  status?: string | null;
+  search?: string | null;
+  excludeAdmin?: boolean;
+} = {}): Promise<number> {
   const { clause, params } = leadFilters(options);
   const row = await one<{ count: number }>(
     `select count(*)::int as count from leads l ${clause}`,
