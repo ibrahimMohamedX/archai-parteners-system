@@ -59,7 +59,12 @@ async function sendCode(input: {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    return { ok: response.ok, reason: response.ok ? undefined : 'failed' };
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      console.error('[email] EmailJS refused the send', response.status, detail.slice(0, 200));
+      return { ok: false, reason: 'failed' };
+    }
+    return { ok: true };
   } catch {
     return { ok: false, reason: 'failed' };
   }

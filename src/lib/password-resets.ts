@@ -9,6 +9,21 @@ function hashCode(code: string): string {
   return crypto.createHash('sha256').update(`reset:${code}`).digest('hex');
 }
 
+const ARABIC_DIGITS: Record<string, string> = {
+  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
+  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+};
+
+/**
+ * A code typed on an Arabic or Persian keyboard arrives as ٠١٢٣٤٥, and a pasted one
+ * can carry spaces or an invisible mark. Both must still match the code we stored.
+ */
+export function normalizeCode(input: string): string {
+  return String(input || '')
+    .replace(/[٠-٩۰-۹]/g, (char) => ARABIC_DIGITS[char] ?? char)
+    .replace(/[\s\u200e\u200f\u00a0-]/g, '');
+}
+
 export function newResetCode(): string {
   return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
 }

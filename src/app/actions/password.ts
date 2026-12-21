@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { one } from '@/lib/db';
 import { getMessages } from '@/lib/i18n-server';
 import { emailConfigured, sendPasswordResetCode } from '@/lib/email';
-import { checkResetCode, consumeReset, createResetRequest } from '@/lib/password-resets';
+import { checkResetCode, consumeReset, createResetRequest, normalizeCode } from '@/lib/password-resets';
 import { rateLimit } from '@/lib/rate-limit';
 
 export type RequestState = { ok?: boolean; error?: string; emailConfigured?: boolean } | null;
@@ -42,7 +42,7 @@ export async function requestResetAction(_prev: RequestState, formData: FormData
 export async function resetPasswordAction(_prev: ResetState, formData: FormData): Promise<ResetState> {
   const { m } = await getMessages();
   const email = String(formData.get('email') || '').trim().toLowerCase();
-  const code = String(formData.get('code') || '').trim();
+  const code = normalizeCode(String(formData.get('code') || ''));
   const password = String(formData.get('password') || '');
 
   if (!EMAIL_RE.test(email)) return { error: m.common.errEmail };

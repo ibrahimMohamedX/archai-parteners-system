@@ -5,7 +5,7 @@ import { one, q } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { emailConfigured, sendPasswordResetCode } from '@/lib/email';
-import { checkResetCode, clearResets, consumeReset, createResetRequest } from '@/lib/password-resets';
+import { checkResetCode, clearResets, consumeReset, createResetRequest, normalizeCode } from '@/lib/password-resets';
 
 export type ProfileState = { ok?: boolean; error?: string; emailReady?: boolean } | null;
 
@@ -66,7 +66,7 @@ export async function changePasswordWithCodeAction(_prev: ProfileState, formData
   const user = await requireUser();
   const { m } = await getMessages();
 
-  const code = String(formData.get('code') || '').trim();
+  const code = normalizeCode(String(formData.get('code') || ''));
   const password = String(formData.get('password') || '');
   if (!/^\d{6}$/.test(code)) return { error: m.reset.errCode };
   if (password.length < 8) return { error: m.setup.passwordHint };
