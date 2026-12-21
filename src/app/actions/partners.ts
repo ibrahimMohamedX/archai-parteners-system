@@ -109,6 +109,10 @@ export async function updatePartnerAction(_prev: PartnerEditState, formData: For
   if (name.length < 2) return { error: m.lead.errName };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: m.common.errEmail };
 
+  const duplicate = await findDuplicate({ email, phone, excludePartnerId: id });
+  if (duplicate === 'email') return { error: m.common.errEmailDup };
+  if (duplicate === 'phone') return { error: m.common.errPhoneDup };
+
   try {
     await q('update partners set name = $1, phone = $2, email = $3 where id = $4', [name, phone, email || null, id]);
     if (email) {

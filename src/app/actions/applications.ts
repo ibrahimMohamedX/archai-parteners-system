@@ -22,6 +22,8 @@ export async function applyAsPartnerAction(_prev: ApplyState, formData: FormData
   const phone = normalizePhone(String(formData.get('phone') || ''));
   const email = String(formData.get('email') || '').trim().toLowerCase();
   const facebook = String(formData.get('facebook') || '').trim().slice(0, 200);
+  const faculty = String(formData.get('faculty') || '').trim().slice(0, 120);
+  const university = String(formData.get('university') || '').trim().slice(0, 120);
   const note = String(formData.get('note') || '').trim().slice(0, 500);
 
   if (name.length < 2) return { error: m.lead.errName };
@@ -38,13 +40,10 @@ export async function applyAsPartnerAction(_prev: ApplyState, formData: FormData
   if (duplicate === 'phone') return { error: m.common.errPhoneDup };
   if (duplicate === 'facebook') return { error: m.common.errFacebookDup };
 
-  await q('insert into partner_applications (name, phone, email, facebook, note) values ($1, $2, $3, $4, $5)', [
-    name,
-    phone,
-    email || null,
-    facebook || null,
-    note || null,
-  ]);
+  await q(
+    'insert into partner_applications (name, phone, email, facebook, faculty, university, note) values ($1, $2, $3, $4, $5, $6, $7)',
+    [name, phone, email || null, facebook || null, faculty || null, university || null, note || null]
+  );
 
   // No revalidate: the admin page is dynamic, and revalidating here would remount
   // the public form and wipe the confirmation it just received.
@@ -57,8 +56,16 @@ export async function approveApplicationAction(_prev: DecideState, formData: For
   const id = String(formData.get('id') || '');
   if (!id) return { error: m.common.error };
 
-  const application = await one<{ id: string; name: string; phone: string; email: string | null; status: string }>(
-    'select id, name, phone, email, status from partner_applications where id = $1',
+  const application = await one<{
+    id: string;
+    name: string;
+    phone: string;
+    email: string | null;
+    faculty: string | null;
+    university: string | null;
+    status: string;
+  }>(
+    'select id, name, phone, email, faculty, university, status from partner_applications where id = $1',
     [id]
   );
   if (!application || application.status !== 'pending') return { error: m.common.error };
@@ -67,9 +74,10 @@ export async function approveApplicationAction(_prev: DecideState, formData: For
   const password = tempPassword();
   const loginEmail = application.email || `${code}@archai.partners`;
 
+  // What the applicant wrote at application time comes with them, so the admin does not lose it.
   const partner = await one<{ id: string }>(
-    'insert into partners (name, phone, email, code) values ($1, $2, $3, $4) returning id',
-    [application.name, application.phone, application.email || null, code]
+    'insert into partners (name, phone, email, faculty, university, code) values ($1, $2, $3, $4, $5, $6) returning id',
+    [application.name, application.phone, application.email || null, application.faculty, application.university, code]
   );
   if (!partner) return { error: m.common.error };
 

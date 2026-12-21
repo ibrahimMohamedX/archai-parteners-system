@@ -40,11 +40,19 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
     'select id, name, phone, code from partners where lower(code) = lower($1) and active = true',
     [code]
   );
-  if (!partner) return { error: m.lead.errPartner };
+  // An admin code works the same way, and the lead is filed under that admin.
+  const admin = partner
+    ? null
+    : await one<{ id: string; name: string; phone: string | null; code: string }>(
+        "select id, name, phone, code from users where lower(code) = lower($1) and role = 'admin' and active = true",
+        [code]
+      );
+  if (!partner && !admin) return { error: m.lead.errPartner };
 
   try {
-    await q('insert into leads (partner_id, name, phone, description) values ($1, $2, $3, $4)', [
-      partner.id,
+    await q('insert into leads (partner_id, admin_id, name, phone, description) values ($1, $2, $3, $4, $5)', [
+      partner ? partner.id : null,
+      admin ? admin.id : null,
       name,
       phone,
       description,
@@ -54,12 +62,13 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   }
 
   const settings = await getSettings();
+  const owner = partner ?? admin!;
   const text = buildLeadMessage({
     locale,
     templates: settings.message_templates,
-    partnerName: partner.name,
-    partnerPhone: partner.phone,
-    code: partner.code,
+    partnerName: owner.name,
+    partnerPhone: owner.phone || '',
+    code: owner.code,
     leadName: name,
     phone,
     description,
@@ -69,7 +78,7 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   revalidatePath('/dashboard');
   revalidatePath('/dashboard/leads');
 
-  return { waUrl: whatsappLink(text), partnerName: partner.name, leadName: name };
+  return { waUrl: whatsappLink(text), partnerName: owner.name, leadName: name };
 }
 
 export type LeadStatusResult = { ok: boolean; error?: string } | void;
@@ -82,8 +91,8 @@ export async function updateLeadStatusAction(formData: FormData): Promise<LeadSt
   const rawValue = String(formData.get('value') || '').trim();
   if (!id || !LEAD_STATUSES.includes(status)) return;
 
-  const lead = await one<{ id: string; partner_id: string; name: string; status: LeadStatus }>(
-    'select id, partner_id, name, status from leads where id = $1',
+  const lead = await one<{ id: string; partner_id: string | null; admin_id: string | null; name: string; status: LeadStatus }>(
+    'select id, partner_id, admin_id, name, status from leads where id = $1',
     [id]
   );
   if (!lead) return;
@@ -118,11 +127,11 @@ export async function updateLeadStatusAction(formData: FormData): Promise<LeadSt
 
     if (!existing) {
       const created = await one<{ id: string }>(
-        `insert into projects (partner_id, lead_id, title, value, status, closed_at)
-         values ($1, $2, $3, $4, 'won', now()) returning id`,
-        [lead.partner_id, lead.id, lead.name, value]
+        `insert into projects (partner_id, admin_id, lead_id, title, value, status, closed_at)
+         values ($1, $2, $3, $4, $5, 'won', now()) returning id`,
+        [lead.partner_id, lead.admin_id, lead.id, lead.name, value]
       );
-      if (created) {
+      if (created && lead.partner_id) {
         const context = await partnerCommissionContext(lead.partner_id, created.id);
         const { rate } = rateForDeal(context);
         await q('update projects set rate_applied = $1, commission_amount = $2 where id = $3', [
@@ -143,7 +152,7 @@ export async function updateLeadStatusAction(formData: FormData): Promise<LeadSt
         'select status, value::float8 as value from projects where id = $1',
         [existing.id]
       );
-      if (project && project.status !== 'won') {
+      if (project && project.status !== 'won' && lead.partner_id) {
         const context = await partnerCommissionContext(lead.partner_id, existing.id);
         const { rate } = rateForDeal(context);
         const projectValue = rawValue ? value : project.value;

@@ -473,6 +473,14 @@ const ar = {
     passwordToggleOn: 'الشريك يقدر يغيّر كلمة السر من بروفايله.',
     passwordToggleOff: 'الشريك مش قادر يغيّر كلمة السر من بروفايله.',
   },
+  admins: {
+    title: 'الأدمنز',
+    sub: 'كل أدمن، كوده ولينكه، والليدز والصفقات اللي جاية عن طريقه.',
+    leads: 'ليدز',
+    deals: 'صفقات',
+    code: 'الكود',
+    open: 'افتح',
+  },
 };
 
 export type Messages = typeof ar;
@@ -947,6 +955,14 @@ const en: Messages = {
     passwordToggle: 'Allow this partner to change their password',
     passwordToggleOn: 'The partner can change their password from their profile.',
     passwordToggleOff: 'The partner cannot change their password from their profile.',
+  },
+  admins: {
+    title: 'Admins',
+    sub: 'Each admin, their code and link, and the leads and deals that came through them.',
+    leads: 'Leads',
+    deals: 'Deals',
+    code: 'Code',
+    open: 'Open',
   },
 };
 

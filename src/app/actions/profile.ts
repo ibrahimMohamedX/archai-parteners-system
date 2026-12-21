@@ -6,6 +6,7 @@ import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { emailConfigured, sendPasswordResetCode } from '@/lib/email';
 import { checkResetCode, clearResets, consumeReset, createResetRequest, normalizeCode } from '@/lib/password-resets';
+import { findDuplicate } from '@/lib/dedupe';
 
 export type ProfileState = { ok?: boolean; error?: string; emailReady?: boolean } | null;
 
@@ -36,6 +37,14 @@ export async function updatePartnerProfileAction(_prev: ProfileState, formData: 
 
   const nextEmail = partner.email || email || null;
   const nextFacebook = partner.facebook || facebook || null;
+
+  const duplicate = await findDuplicate({
+    email: nextEmail === partner.email ? null : nextEmail,
+    facebook: nextFacebook === partner.facebook ? null : nextFacebook,
+    excludePartnerId: user.partnerId,
+  });
+  if (duplicate === 'email') return { error: m.common.errEmailDup };
+  if (duplicate === 'facebook') return { error: m.common.errFacebookDup };
 
   await q('update partners set email = $1, facebook = $2, faculty = $3, university = $4 where id = $5', [
     nextEmail,

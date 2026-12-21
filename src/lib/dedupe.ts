@@ -32,11 +32,14 @@ export async function findDuplicate(input: {
   email?: string | null;
   phone?: string | null;
   facebook?: string | null;
+  /** The partner being edited, so its own values do not count as a clash. */
+  excludePartnerId?: string | null;
 }): Promise<DuplicateField | null> {
   const rows = await q<Candidate>(
-    `select email, phone, facebook from partners
+    `select email, phone, facebook from partners where ($1::uuid is null or id <> $1::uuid)
      union all
-     select email, phone, facebook from partner_applications`
+     select email, phone, facebook from partner_applications`,
+    [input.excludePartnerId || null]
   );
 
   const email = emailKey(input.email);

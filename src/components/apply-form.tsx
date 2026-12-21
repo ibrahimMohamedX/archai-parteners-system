@@ -28,8 +28,20 @@ export function ApplyForm({ m }: { m: Messages }) {
         <input id="ap-email" name="email" type="email" className="input" dir="ltr" autoComplete="email" />
       </div>
       <div className="field">
-        <label htmlFor="ap-facebook">{m.apply.facebook}</label>
+        <label htmlFor="ap-facebook">
+          {m.apply.facebook} <span className="muted">({m.common.optional})</span>
+        </label>
         <input id="ap-facebook" name="facebook" className="input" dir="ltr" placeholder="https://facebook.com/..." />
+      </div>
+      <div className="grid-2">
+        <div className="field">
+          <label htmlFor="ap-faculty">{m.profile.faculty}</label>
+          <input id="ap-faculty" name="faculty" className="input" maxLength={120} />
+        </div>
+        <div className="field">
+          <label htmlFor="ap-university">{m.profile.university}</label>
+          <input id="ap-university" name="university" className="input" maxLength={120} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor="ap-note">
