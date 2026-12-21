@@ -26,7 +26,7 @@ export function PartnerCardActions({ m, partner }: { m: Messages; partner: Partn
     if (editState?.ok) router.refresh();
   }, [editState, router]);
 
-  const [resetState, resetAction, resetPending] = useActionState(resetPartnerPasswordAction, null as ResetState);
+  const [resetRun, setResetRun] = useState(0);
 
   return (
     <>
@@ -48,6 +48,8 @@ export function PartnerCardActions({ m, partner }: { m: Messages; partner: Partn
           title={m.dash.resetPassword}
           aria-label={m.dash.resetPassword}
           onClick={() => {
+            // A fresh dialog each time: the previous password must not reappear.
+            setResetRun((run) => run + 1);
             setResetOpen(true);
           }}
         >
@@ -130,51 +132,69 @@ export function PartnerCardActions({ m, partner }: { m: Messages; partner: Partn
       {resetOpen ? (
         <div className="modal-backdrop" onClick={() => setResetOpen(false)}>
           <div className="modal" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-head">
-              <div>
-                <h2>{m.dash.resetPassword}</h2>
-                <p className="form-note" style={{ marginTop: 4 }}>
-                  {partner.name}
-                </p>
-              </div>
-              <button type="button" className="icon-btn" onClick={() => setResetOpen(false)} aria-label={m.common.close}>
-                <X size={16} />
-              </button>
-            </div>
-
-            {resetState?.ok && resetState.password ? (
-              <div className="created-box">
-                <b>{m.dash.resetPasswordDone}</b>
-                <div className="created-row">
-                  <span className="muted">{m.dash.tempPassword}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <code>{resetState.password}</code>
-                    <CopyButton value={resetState.password} label={m.common.copy} copiedLabel={m.common.copied} />
-                  </span>
-                </div>
-                <span className="form-note">{m.dash.resetPasswordOnce}</span>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setResetOpen(false)} style={{ alignSelf: 'flex-start' }}>
-                  {m.common.close}
-                </button>
-              </div>
-            ) : (
-              <form action={resetAction} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <input type="hidden" name="id" value={partner.id} />
-                <p className="form-note">{m.dash.resetPasswordHint}</p>
-                {resetState?.error ? <div className="form-error">{resetState.error}</div> : null}
-                <div className="modal-actions">
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setResetOpen(false)}>
-                    {m.common.cancel}
-                  </button>
-                  <button className="btn btn-primary btn-sm" disabled={resetPending}>
-                    {resetPending ? m.dash.saving : m.dash.resetPassword}
-                  </button>
-                </div>
-              </form>
-            )}
+            <ResetPasswordDialog key={resetRun} m={m} partner={partner} onClose={() => setResetOpen(false)} />
           </div>
         </div>
       ) : null}
+    </>
+  );
+}
+
+function ResetPasswordDialog({
+  m,
+  partner,
+  onClose,
+}: {
+  m: Messages;
+  partner: Partner;
+  onClose: () => void;
+}) {
+  const [resetState, resetAction, resetPending] = useActionState(resetPartnerPasswordAction, null as ResetState);
+
+  return (
+    <>
+      <div className="modal-head">
+        <div>
+          <h2>{m.dash.resetPassword}</h2>
+          <p className="form-note" style={{ marginTop: 4 }}>
+            {partner.name}
+          </p>
+        </div>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={m.common.close}>
+          <X size={16} />
+        </button>
+      </div>
+
+      {resetState?.ok && resetState.password ? (
+        <div className="created-box">
+          <b>{m.dash.resetPasswordDone}</b>
+          <div className="created-row">
+            <span className="muted">{m.dash.tempPassword}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <code>{resetState.password}</code>
+              <CopyButton value={resetState.password} label={m.common.copy} copiedLabel={m.common.copied} />
+            </span>
+          </div>
+          <span className="form-note">{m.dash.resetPasswordOnce}</span>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} style={{ alignSelf: 'flex-start' }}>
+            {m.common.close}
+          </button>
+        </div>
+      ) : (
+        <form action={resetAction} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <input type="hidden" name="id" value={partner.id} />
+          <p className="form-note">{m.dash.resetPasswordHint}</p>
+          {resetState?.error ? <div className="form-error">{resetState.error}</div> : null}
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+              {m.common.cancel}
+            </button>
+            <button className="btn btn-primary btn-sm" disabled={resetPending}>
+              {resetPending ? m.dash.saving : m.dash.resetPassword}
+            </button>
+          </div>
+        </form>
+      )}
     </>
   );
 }

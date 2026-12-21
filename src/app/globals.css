@@ -1100,3 +1100,12 @@ html[dir='rtl'] .hero h1 { line-height: 1.35; }
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* A refusal has to look like an answer, not like a quiet redirect. */
+.banner-error {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(232, 72, 92, 0.12); color: #a1162a;
+  border: 1px solid rgba(232, 72, 92, 0.35); border-radius: 12px;
+  padding: 12px 14px; font-size: 14px; font-weight: 600; line-height: 1.5;
+}
+[data-theme='dark'] .banner-error { background: rgba(255, 107, 122, 0.16); color: #ffb3bb; border-color: rgba(255, 107, 122, 0.4); }

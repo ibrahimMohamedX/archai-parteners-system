@@ -38,8 +38,8 @@ export default async function PartnersPage({
 
   return (
     <>
-      {params.blocked === 'delete' ? <div className="form-error">{m.dash.partnerDeleteBlocked}</div> : null}
-      {params.deleted === '1' ? <div className="form-note">{m.dash.partnerDeleted}</div> : null}
+      {params.blocked === 'delete' ? <div className="banner-error" role="alert">{m.dash.partnerDeleteBlocked}</div> : null}
+      {params.deleted === '1' ? <div className="banner-error" role="status" style={{ background: 'var(--green-soft)', color: 'var(--green)', borderColor: 'transparent' }}>{m.dash.partnerDeleted}</div> : null}
       <div className="page-head">
         <div>
           <h1>{m.dash.partnersTitle}</h1>

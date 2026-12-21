@@ -172,7 +172,7 @@ export async function countProjects(filters: ProjectFilters = {}): Promise<numbe
   const row = await one<{ count: number }>(
     `select count(*)::int as count
        from projects pr
-       join partners p on p.id = pr.partner_id
+       left join partners p on p.id = pr.partner_id
        left join leads l on l.id = pr.lead_id
        ${clause}`,
     params

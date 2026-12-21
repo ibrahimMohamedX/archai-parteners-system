@@ -32,7 +32,7 @@ export default async function LeadPage({
 
   return (
     <>
-      {flags.blocked === 'project' ? <div className="form-error">{m.lead.deleteBlocked}</div> : null}
+      {flags.blocked === 'project' ? <div className="banner-error" role="alert">{m.lead.deleteBlocked}</div> : null}
       <div className="page-head">
         <div>
           <Link className="link-quiet" href="/dashboard/leads">
