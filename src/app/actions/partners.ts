@@ -157,6 +157,32 @@ export async function resetPartnerPasswordAction(_prev: ResetState, formData: Fo
   return { ok: true, password };
 }
 
+/** Issues a new referral code. The old link and QR stop working at once. */
+export async function rotatePartnerCodeAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = String(formData.get('id') || '');
+  if (!id) return;
+
+  const partner = await one<{ id: string; name: string; code: string }>(
+    'select id, name, code from partners where id = $1',
+    [id]
+  );
+  if (!partner) return;
+
+  const code = await uniqueCode(partner.name);
+  await q('update partners set code = $1 where id = $2', [code, partner.id]);
+  // A partner who never set an email signs in with <code>@archai.partners; keep it matching.
+  await q(
+    `update users set email = $1
+      where partner_id = $2 and lower(email) = lower($3)`,
+    [`${code}@archai.partners`, partner.id, `${partner.code}@archai.partners`]
+  );
+
+  revalidatePath('/dashboard/partners');
+  revalidatePath(`/dashboard/partners/${id}`);
+  revalidatePath('/dashboard');
+}
+
 /** The admin decides, per partner, whether that partner may change their own password. */
 export async function togglePartnerPasswordChangeAction(formData: FormData): Promise<void> {
   await requireAdmin();

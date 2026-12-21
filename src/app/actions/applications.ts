@@ -7,7 +7,7 @@ import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { hashPassword } from '@/lib/auth';
 import { normalizePhone, tempPassword, uniqueCode } from '@/lib/codes';
-import { rateLimit } from '@/lib/rate-limit';
+import { hit } from '@/lib/throttle';
 import { findDuplicate } from '@/lib/dedupe';
 
 export type ApplyState = { ok?: boolean; error?: string } | null;
@@ -33,7 +33,9 @@ export async function applyAsPartnerAction(_prev: ApplyState, formData: FormData
 
   const bag = await headers();
   const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
-  if (!rateLimit(`apply:${ip}`, 5)) return { error: m.lead.errGeneric };
+  const perIp = await hit(`apply:${ip}`, 5, 3600, 3600);
+  if (!perIp.allowed) return { error: m.lead.errGeneric };
+  if (String(formData.get('website') || '').trim()) return { ok: true };
 
   const duplicate = await findDuplicate({ email, phone, facebook });
   if (duplicate === 'email') return { error: m.common.errEmailDup };

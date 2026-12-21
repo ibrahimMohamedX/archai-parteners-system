@@ -55,7 +55,8 @@ async function sendCode(input: {
       purpose: input.purpose,
       email: input.to,
       passcode: input.code,
-      time: '15',
+      // The saved template prints "valid for {{time}}." — the unit belongs in the value.
+      time: '15 minutes',
     },
   };
 

@@ -9,12 +9,34 @@ import { getPartnerByCode } from '@/lib/queries';
 import { adminByCode } from '@/lib/admin-codes';
 import { buildDirectMessage, whatsappLink, whatsappNumber } from '@/lib/whatsapp';
 import { getSettings } from '@/lib/projects';
+import { headers } from 'next/headers';
+import { hit } from '@/lib/throttle';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ReferralPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const { locale, m } = await getMessages();
+
+  // A referral link is public, so it is scraped. Cap the page per address.
+  const bag = await headers();
+  const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
+  const allowed = await hit(`r:${ip}`, 90, 300, 0);
+  if (!allowed.allowed) {
+    return (
+      <div className="public">
+        <main className="wrap" style={{ padding: '48px 0' }}>
+          <h1 style={{ fontSize: 22, marginBottom: 8 }}>{locale === 'ar' ? 'طلبات كتير' : 'Too many requests'}</h1>
+          <p className="muted">
+            {locale === 'ar'
+              ? 'جرّب تاني بعد شوية، أو كلم فريق أراكي على واتساب.'
+              : 'Try again in a little while, or message the Archai team on WhatsApp.'}
+          </p>
+        </main>
+      </div>
+    );
+  }
+
   const theme = await getTheme();
   const partnerRecord = await getPartnerByCode(code);
   // An admin's own code works here too, so a lead can be credited to that admin.

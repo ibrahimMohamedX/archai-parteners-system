@@ -39,11 +39,11 @@ export function baseSlug(name: string): string {
 export async function uniqueCode(name: string): Promise<string> {
   const base = baseSlug(name);
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const code = `${base}-${randomSuffix()}`;
+    const code = `${base}-${randomSuffix(6)}`;
     const existing = await one<{ id: string }>('select id from partners where lower(code) = lower($1)', [code]);
     if (!existing) return code;
   }
-  return `${base}-${randomSuffix(6)}`;
+  return `${base}-${randomSuffix(8)}`;
 }
 
 export function tempPassword(): string {

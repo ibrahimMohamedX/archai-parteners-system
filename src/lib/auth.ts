@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { one } from './db';
+import { one, q } from './db';
 import type { SessionUser } from './types';
 
 const COOKIE = 'archai_session';
@@ -45,14 +45,14 @@ export function verifyPassword(password: string, stored: string): boolean {
   return crypto.timingSafeEqual(candidate, expected);
 }
 
-function makeToken(userId: string): string {
+function makeToken(userId: string, version: number): string {
   const payload = Buffer.from(
-    JSON.stringify({ u: userId, e: Math.floor(Date.now() / 1000) + MAX_AGE })
+    JSON.stringify({ u: userId, v: version, e: Math.floor(Date.now() / 1000) + MAX_AGE })
   ).toString('base64url');
   return `v1.${payload}.${sign(payload)}`;
 }
 
-function readToken(token: string | undefined): string | null {
+function readToken(token: string | undefined): { userId: string; version: number } | null {
   if (!token) return null;
   const parts = token.split('.');
   if (parts.length !== 3 || parts[0] !== 'v1') return null;
@@ -64,7 +64,7 @@ function readToken(token: string | undefined): string | null {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!data?.u || typeof data.e !== 'number') return null;
     if (data.e < Math.floor(Date.now() / 1000)) return null;
-    return String(data.u);
+    return { userId: String(data.u), version: typeof data.v === 'number' ? data.v : 0 };
   } catch {
     return null;
   }
@@ -72,7 +72,8 @@ function readToken(token: string | undefined): string | null {
 
 export async function createSession(userId: string): Promise<void> {
   const jar = await cookies();
-  jar.set(COOKIE, makeToken(userId), {
+  const row = await one<{ session_version: number }>('select session_version from users where id = $1', [userId]);
+  jar.set(COOKIE, makeToken(userId, row?.session_version ?? 0), {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
@@ -81,15 +82,23 @@ export async function createSession(userId: string): Promise<void> {
   });
 }
 
+/** Logging out also retires the cookie server-side, so a copied one stops working. */
 export async function destroySession(): Promise<void> {
   const jar = await cookies();
+  const token = readToken(jar.get(COOKIE)?.value);
+  if (token) await bumpSessionVersion(token.userId);
   jar.delete(COOKIE);
+}
+
+/** Kills every session for a user: used on logout and on any password change. */
+export async function bumpSessionVersion(userId: string): Promise<void> {
+  await q('update users set session_version = session_version + 1 where id = $1', [userId]);
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   const jar = await cookies();
-  const userId = readToken(jar.get(COOKIE)?.value);
-  if (!userId) return null;
+  const token = readToken(jar.get(COOKIE)?.value);
+  if (!token) return null;
   const row = await one<{
     id: string;
     name: string;
@@ -97,8 +106,11 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     role: 'admin' | 'partner';
     partner_id: string | null;
     active: boolean;
-  }>('select id, name, email, role, partner_id, active from users where id = $1', [userId]);
+    session_version: number;
+  }>('select id, name, email, role, partner_id, active, session_version from users where id = $1', [token.userId]);
   if (!row || !row.active) return null;
+  // A bumped version means every cookie issued before it is dead.
+  if ((row.session_version ?? 0) !== token.version) return null;
   return { id: row.id, name: row.name, email: row.email, role: row.role, partnerId: row.partner_id };
 }
 

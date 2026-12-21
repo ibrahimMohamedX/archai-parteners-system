@@ -1,30 +1,43 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { one } from '@/lib/db';
+import { headers } from 'next/headers';
+import { one, q } from '@/lib/db';
+import { bumpSessionVersion } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { emailConfigured, sendPasswordResetCode } from '@/lib/email';
 import { checkResetCode, consumeReset, createResetRequest, normalizeCode } from '@/lib/password-resets';
-import { rateLimit } from '@/lib/rate-limit';
+import { hit } from '@/lib/throttle';
 
 export type RequestState = { ok?: boolean; error?: string; emailConfigured?: boolean } | null;
 export type ResetState = { error?: string } | null;
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+/** Roughly evens out the two paths, so a fast answer does not mean "no account". */
+function settle(started: number): Promise<void> {
+  const minimum = 250;
+  const elapsed = Date.now() - started;
+  return elapsed >= minimum ? Promise.resolve() : new Promise((r) => setTimeout(r, minimum - elapsed));
+}
+
 export async function requestResetAction(_prev: RequestState, formData: FormData): Promise<RequestState> {
+  const started = Date.now();
   const { m } = await getMessages();
   const email = String(formData.get('email') || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return { error: m.common.errEmail };
-  if (!rateLimit(`reset:${email}`, 5)) return { error: m.reset.errRate };
+
+  const bag = await headers();
+  const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
+  // Counters live in the database: serverless instances do not share memory.
+  const perEmail = await hit(`reset:${email}`, 5, 900, 900);
+  const perIp = await hit(`reset-ip:${ip}`, 20, 900, 0);
+  if (!perEmail.allowed || !perIp.allowed) return { error: m.reset.errRate };
 
   const user = await one<{ id: string; name: string; active: boolean }>(
     'select id, name, active from users where lower(email) = $1',
     [email]
   );
-
-  // Tell the truth: an address with no account gets a clear answer and no mail.
-  if (!user || !user.active) return { error: m.reset.errNoAccount };
 
   const canEmail = emailConfigured();
   if (user && user.active) {
@@ -32,17 +45,18 @@ export async function requestResetAction(_prev: RequestState, formData: FormData
     if (canEmail) {
       const sent = await sendPasswordResetCode({ to: email, name: user.name, code });
       if (sent.ok) {
-        const { q } = await import('@/lib/db');
         await q('update password_resets set delivered = true where user_id = $1 and consumed_at is null', [user.id]);
       }
     }
   }
 
-  // Same answer either way, so the form cannot be used to discover accounts.
+  // One answer either way: the form cannot be used to discover accounts.
+  await settle(started);
   return { ok: true, emailConfigured: canEmail };
 }
 
 export async function resetPasswordAction(_prev: ResetState, formData: FormData): Promise<ResetState> {
+  const started = Date.now();
   const { m } = await getMessages();
   const email = String(formData.get('email') || '').trim().toLowerCase();
   const code = normalizeCode(String(formData.get('code') || ''));
@@ -52,16 +66,27 @@ export async function resetPasswordAction(_prev: ResetState, formData: FormData)
   if (!/^\d{6}$/.test(code)) return { error: m.reset.errCode };
   if (password.length < 8) return { error: m.setup.passwordHint };
 
+  const bag = await headers();
+  const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
+  const perIp = await hit(`reset-try-ip:${ip}`, 25, 900, 0);
+  const perEmail = await hit(`reset-try:${email}`, 10, 900, 0);
+  if (!perIp.allowed || !perEmail.allowed) return { error: m.reset.errRate };
+
   const user = await one<{ id: string }>('select id from users where lower(email) = $1 and active = true', [email]);
-  if (!user) return { error: m.reset.errCode };
+  if (!user) {
+    await settle(started);
+    return { error: m.reset.errCode };
+  }
 
   const check = await checkResetCode(user.id, code);
   if (!check.ok) {
-    if (check.reason === 'expired') return { error: m.reset.errExpired };
-    if (check.reason === 'attempts') return { error: m.reset.errAttempts };
+    await settle(started);
+    // One neutral line for a wrong, expired or exhausted code.
     return { error: m.reset.errCode };
   }
 
   await consumeReset(check.id, password, user.id);
+  // A new password retires every cookie issued under the old one.
+  await bumpSessionVersion(user.id);
   redirect('/login?reset=1');
 }

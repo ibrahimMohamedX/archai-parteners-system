@@ -53,6 +53,11 @@ export function LeadForm({
     <form action={action} className="lead-form">
       <input type="hidden" name="code" value={code} />
       <input type="hidden" name="mode" value={mode} />
+      {/* Bots fill this; people never see it. */}
+      <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
+        <label htmlFor="lead-website">Website</label>
+        <input id="lead-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
       <div className="row">
         <div className="field">
           <label htmlFor="lead-name">{m.lead.name}</label>

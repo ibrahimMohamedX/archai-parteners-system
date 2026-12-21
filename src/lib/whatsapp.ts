@@ -73,11 +73,20 @@ function sanitize(text: string): string {
     .trim();
 }
 
+/** A value goes into one line of a message: no newlines, no control characters. */
+function cleanValue(value: string): string {
+  return String(value)
+    .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 400);
+}
+
 export function renderTemplate(template: string, values: Partial<Record<TemplateVar, string>>): string {
   const filled = template.replace(/\{(\w+)\}/g, (match, key: string) => {
     if (!TEMPLATE_VARS.includes(key as TemplateVar)) return match;
     const value = values[key as TemplateVar];
-    return value === undefined || value === null ? '' : String(value);
+    return value === undefined || value === null ? '' : cleanValue(String(value));
   });
   return sanitize(filled);
 }

@@ -5,7 +5,7 @@ import { one } from '@/lib/db';
 import { createSession, destroySession, hashPassword, verifyPassword } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { countUsers, findPartnerUserByCode, findPartnerUserByPhone } from '@/lib/queries';
-import { rateLimit } from '@/lib/rate-limit';
+import { clear as clearThrottle, hit } from '@/lib/throttle';
 import { headers } from 'next/headers';
 
 export type AuthState = { error?: string } | null;
@@ -20,9 +20,10 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
   // Slow down password guessing: a few tries per identifier and per address.
   const bag = await headers();
   const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
-  if (!rateLimit(`login:${identifier.toLowerCase()}`, 8) || !rateLimit(`login-ip:${ip}`, 30)) {
-    return { error: m.login.tooMany };
-  }
+  // Counters live in the database, so they hold across serverless instances.
+  const perIdentifier = await hit(`login:${identifier.toLowerCase()}`, 5, 900, 900);
+  const perIp = await hit(`login-ip:${ip}`, 25, 900, 0);
+  if (!perIdentifier.allowed || !perIp.allowed) return { error: m.login.tooMany };
 
   type LoginRow = { id: string; password_hash: string; active: boolean };
   const byEmail = (value: string) =>
@@ -47,6 +48,7 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
   if (!user || !verifyPassword(password, user.password_hash)) return { error: m.login.invalid };
   if (!user.active) return { error: m.login.inactive };
 
+  await clearThrottle(`login:${identifier.toLowerCase()}`);
   await createSession(user.id);
   redirect('/dashboard');
 }

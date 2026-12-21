@@ -159,6 +159,17 @@ alter table leads add column if not exists reference_url text;
 alter table leads add column if not exists shape text;
 alter table leads add column if not exists budget text;
 alter table leads add column if not exists track text;
+
+-- Session version: bumping it kills every existing cookie for that user.
+alter table users add column if not exists session_version int not null default 0;
+
+-- Durable counters, because serverless instances do not share memory.
+create table if not exists rate_limits (
+  key text primary key,
+  count int not null default 0,
+  window_start timestamptz not null default now(),
+  locked_until timestamptz
+);
 -- Two admins closing the same lead at once must not produce two won deals.
 -- Wrapped so a pre-existing duplicate cannot stop the app from starting.
 do $$

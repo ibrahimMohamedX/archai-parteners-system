@@ -29,6 +29,11 @@ export function ApplyForm({ m }: { m: Messages }) {
         setLocalError(null);
       }}
     >
+      {/* Bots fill this; people never see it. */}
+      <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
+        <label htmlFor="apply-website">Website</label>
+        <input id="apply-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
       <div className="field">
         <label htmlFor="ap-name">{m.apply.name}</label>
         <input id="ap-name" name="name" className="input" required minLength={2} maxLength={80} />

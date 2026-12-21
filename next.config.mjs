@@ -10,7 +10,12 @@ const securityHeaders = [
       "default-src 'self'",
       "img-src 'self' data: blob: https:",
       "style-src 'self' 'unsafe-inline'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      // Next's own bootstrap scripts are inline, so 'unsafe-inline' stays; eval is
+      // only needed by the dev overlay, never by a production build.
+      process.env.NODE_ENV === 'development'
+        ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+        : "script-src 'self' 'unsafe-inline'",
+      "object-src 'none'",
       "connect-src 'self' https:",
       "font-src 'self' data:",
       "frame-ancestors 'self'",

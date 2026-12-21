@@ -2,10 +2,11 @@
 
 import { useActionState, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { KeyRound, Pencil, Trash2, X } from 'lucide-react';
+import { KeyRound, Pencil, RefreshCw, Trash2, X } from 'lucide-react';
 import {
   deletePartnerAction,
   resetPartnerPasswordAction,
+  rotatePartnerCodeAction,
   updatePartnerAction,
   type PartnerEditState,
   type ResetState,
@@ -52,6 +53,12 @@ export function PartnerCardActions({ m, partner }: { m: Messages; partner: Partn
         >
           <KeyRound size={15} />
         </button>
+        <form action={rotatePartnerCodeAction}>
+          <input type="hidden" name="id" value={partner.id} />
+          <ConfirmButton className="icon-btn" message={m.dash.rotateCodeConfirm} title={m.dash.rotateCode}>
+            <RefreshCw size={15} />
+          </ConfirmButton>
+        </form>
         <form action={deletePartnerAction}>
           <input type="hidden" name="id" value={partner.id} />
           <ConfirmButton className="icon-btn" message={m.dash.deletePartnerConfirm} title={m.dash.deletePartner}>

@@ -7,7 +7,7 @@ import { one, q } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth';
 import { getMessages, getLocale } from '@/lib/i18n-server';
 import { normalizePhone } from '@/lib/codes';
-import { rateLimit } from '@/lib/rate-limit';
+import { hit } from '@/lib/throttle';
 import { buildLeadMessage, whatsappLink } from '@/lib/whatsapp';
 import { LEAD_STATUSES, type LeadStatus } from '@/lib/types';
 import { commissionAmount, rateForDeal } from '@/lib/commission';
@@ -15,6 +15,7 @@ import { getSettings, partnerCommissionContext } from '@/lib/projects';
 
 export type LeadFormState = {
   error?: string;
+  ok?: boolean;
   waUrl?: string;
   partnerName?: string;
   leadName?: string;
@@ -38,14 +39,21 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   const referenceUrl = /^https?:\/\//i.test(rawReference) ? rawReference : '';
   const shape = String(formData.get('shape') || '').trim().slice(0, 80);
   const budget = String(formData.get('budget') || '').trim().slice(0, 80);
-  const track = String(formData.get('track') || '').trim().slice(0, 40);
+  // Whitelisted, not free text: the public form must not be able to write anything else.
+  const rawTrack = String(formData.get('track') || '').trim();
+  const track = rawTrack === 'embedded' || rawTrack === 'software' ? rawTrack : '';
+  const honeypot = String(formData.get('website') || '').trim();
 
   if (name.length < 2) return { error: m.lead.errName };
   if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
 
   const headerBag = await headers();
   const ip = (headerBag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
-  if (!rateLimit(`lead:${ip}`, 8)) return { error: m.lead.errGeneric };
+  const perIp = await hit(`lead:${ip}`, 8, 3600, 3600);
+  const perIpShort = await hit(`lead-min:${ip}`, 3, 60, 0);
+  if (!perIp.allowed || !perIpShort.allowed) return { error: m.lead.errGeneric };
+  // A filled honeypot gets the normal answer and writes nothing.
+  if (honeypot) return { ok: true };
 
   const partner = await one<{ id: string; name: string; phone: string; code: string }>(
     'select id, name, phone, code from partners where lower(code) = lower($1) and active = true',
