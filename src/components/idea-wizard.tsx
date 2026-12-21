@@ -1,9 +1,11 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Cpu, LayoutDashboard, MessageCircle } from 'lucide-react';
 import { createLeadAction, type LeadFormState } from '@/app/actions/leads';
 import { fill, type Locale, type Messages } from '@/lib/i18n';
+
+type Track = 'embedded' | 'software';
 
 type Answers = {
   idea_type: string;
@@ -37,10 +39,11 @@ export function IdeaWizard({
   locale: Locale;
 }) {
   const [state, action, pending] = useActionState(createLeadAction, null as LeadFormState);
+  const [track, setTrack] = useState<Track | null>(null);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>(EMPTY);
   const w = m.wizard;
-  const total = 8;
+  const total = 9;
   const Next = locale === 'ar' ? ArrowLeft : ArrowRight;
   const Back = locale === 'ar' ? ArrowRight : ArrowLeft;
 
@@ -73,10 +76,14 @@ export function IdeaWizard({
     );
   }
 
+  // Step 1 picks the path; every later question comes from that path's own copy.
+  const t = track === 'software' ? w.software : w.embedded;
+
   const canNext = () => {
-    if (step === 0) return Boolean(answers.idea_type);
-    if (step === 1) return Boolean(answers.audience);
-    if (step === 2) return answers.description.trim().length > 2;
+    if (step === 0) return Boolean(track);
+    if (step === 1) return Boolean(answers.idea_type);
+    if (step === 2) return Boolean(answers.audience);
+    if (step === 3) return answers.description.trim().length > 2;
     return true;
   };
 
@@ -110,6 +117,17 @@ export function IdeaWizard({
     </div>
   );
 
+  const goBack = () => {
+    if (step === 0) return;
+    if (step === 1) {
+      setTrack(null);
+      setStep(0);
+      setAnswers(EMPTY);
+      return;
+    }
+    setStep((s) => Math.max(0, s - 1));
+  };
+
   return (
     <div className="wiz">
       <div className="wiz-top">
@@ -122,82 +140,110 @@ export function IdeaWizard({
       <div className="wiz-body">
         {step === 0 ? (
           <>
-            <h2 className="wiz-q">{w.typeQ}</h2>
-            <p className="wiz-hint">{w.typeHint}</p>
-            {choices(w.typeOptions, 'idea_type')}
+            <h2 className="wiz-q">{w.forkQ}</h2>
+            <p className="wiz-hint">{w.forkHint}</p>
+            <div className="wiz-fork">
+              <button
+                type="button"
+                className={`wiz-fork-card ${track === 'embedded' ? 'wiz-option-on' : ''}`}
+                onClick={() => setTrack('embedded')}
+              >
+                <Cpu size={22} />
+                <b>{w.forkEmbedded}</b>
+                <span>{w.forkEmbeddedBody}</span>
+              </button>
+              <button
+                type="button"
+                className={`wiz-fork-card ${track === 'software' ? 'wiz-option-on' : ''}`}
+                onClick={() => setTrack('software')}
+              >
+                <LayoutDashboard size={22} />
+                <b>{w.forkSoftware}</b>
+                <span>{w.forkSoftwareBody}</span>
+              </button>
+            </div>
           </>
         ) : null}
 
         {step === 1 ? (
           <>
-            <h2 className="wiz-q">{w.audienceQ}</h2>
-            <p className="wiz-hint">{w.audienceHint}</p>
-            {choices(w.audienceOptions, 'audience')}
+            <h2 className="wiz-q">{t.typeQ}</h2>
+            <p className="wiz-hint">{t.typeHint}</p>
+            {choices(t.typeOptions, 'idea_type')}
           </>
         ) : null}
 
         {step === 2 ? (
           <>
-            <h2 className="wiz-q">{w.problemQ}</h2>
-            <p className="wiz-hint">{w.problemHint}</p>
+            <h2 className="wiz-q">{t.audienceQ}</h2>
+            <p className="wiz-hint">{t.audienceHint}</p>
+            {choices(t.audienceOptions, 'audience')}
+          </>
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <h2 className="wiz-q">{t.problemQ}</h2>
+            <p className="wiz-hint">{t.problemHint}</p>
             <textarea
               className="textarea wiz-text"
               rows={5}
               maxLength={600}
-              placeholder={w.problemPlaceholder}
+              placeholder={t.problemPlaceholder}
               value={answers.description}
               onChange={(event) => setAnswers((prev) => ({ ...prev, description: event.target.value }))}
             />
           </>
         ) : null}
 
-        {step === 3 ? (
+        {step === 4 ? (
           <>
-            <h2 className="wiz-q">{w.goalsQ}</h2>
-            <p className="wiz-hint">{w.goalsHint}</p>
-            {choices(w.goalsOptions, 'idea_type', true)}
+            <h2 className="wiz-q">{t.goalsQ}</h2>
+            <p className="wiz-hint">{t.goalsHint}</p>
+            {choices(t.goalsOptions, 'idea_type', true)}
           </>
         ) : null}
 
-        {step === 4 ? (
+        {step === 5 ? (
           <>
-            <h2 className="wiz-q">{w.referenceQ}</h2>
-            <p className="wiz-hint">{w.referenceHint}</p>
+            <h2 className="wiz-q">{t.referenceQ}</h2>
+            <p className="wiz-hint">{t.referenceHint}</p>
             <input
               className="input"
               dir="ltr"
               inputMode="url"
               maxLength={300}
-              placeholder={w.referencePlaceholder}
+              placeholder={t.referencePlaceholder}
               value={answers.reference_url}
               onChange={(event) => setAnswers((prev) => ({ ...prev, reference_url: event.target.value }))}
             />
           </>
         ) : null}
 
-        {step === 5 ? (
-          <>
-            <h2 className="wiz-q">{w.shapeQ}</h2>
-            <p className="wiz-hint">{w.shapeHint}</p>
-            {choices(w.shapeOptions, 'shape')}
-          </>
-        ) : null}
-
         {step === 6 ? (
           <>
-            <h2 className="wiz-q">{w.budgetQ}</h2>
-            <p className="wiz-hint">{w.budgetHint}</p>
-            {choices(w.budgetOptions, 'budget')}
+            <h2 className="wiz-q">{t.shapeQ}</h2>
+            <p className="wiz-hint">{t.shapeHint}</p>
+            {choices(t.shapeOptions, 'shape')}
           </>
         ) : null}
 
         {step === 7 ? (
+          <>
+            <h2 className="wiz-q">{t.budgetQ}</h2>
+            <p className="wiz-hint">{t.budgetHint}</p>
+            {choices(t.budgetOptions, 'budget')}
+          </>
+        ) : null}
+
+        {step === 8 ? (
           <>
             <h2 className="wiz-q">{w.contactQ}</h2>
             <p className="wiz-hint">{w.contactHint}</p>
             <form action={action} className="wiz-form">
               <input type="hidden" name="code" value={code} />
               <input type="hidden" name="mode" value="explain" />
+              <input type="hidden" name="track" value={track || ''} />
               <input type="hidden" name="idea_type" value={answers.idea_type} />
               <input type="hidden" name="audience" value={answers.audience} />
               <input type="hidden" name="description" value={answers.description} />
@@ -230,10 +276,10 @@ export function IdeaWizard({
         ) : null}
       </div>
 
-      {step < 7 ? (
+      {step < 8 ? (
         <div className="wiz-actions">
           {step > 0 ? (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStep((s) => Math.max(0, s - 1))}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={goBack}>
               <Back size={15} className="rtl-flip" />
               {w.back}
             </button>
@@ -241,7 +287,7 @@ export function IdeaWizard({
             <span />
           )}
           <button type="button" className="btn btn-primary btn-sm" disabled={!canNext()} onClick={() => setStep((s) => s + 1)}>
-            {step === 4 || step === 6 ? w.skip : w.next}
+            {step === 5 || step === 7 ? w.skip : w.next}
             <Next size={15} className="rtl-flip" />
           </button>
         </div>

@@ -35,6 +35,7 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   const referenceUrl = String(formData.get('reference_url') || '').trim().slice(0, 300);
   const shape = String(formData.get('shape') || '').trim().slice(0, 80);
   const budget = String(formData.get('budget') || '').trim().slice(0, 80);
+  const track = String(formData.get('track') || '').trim().slice(0, 40);
 
   if (name.length < 2) return { error: m.lead.errName };
   if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
@@ -58,8 +59,8 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
 
   try {
     await q(
-      `insert into leads (partner_id, admin_id, name, phone, description, email, idea_type, audience, goals, reference_url, shape, budget)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      `insert into leads (partner_id, admin_id, name, phone, description, email, idea_type, audience, goals, reference_url, shape, budget, track)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
       [
         partner ? partner.id : null,
         admin ? admin.id : null,
@@ -73,6 +74,7 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
         referenceUrl || null,
         shape || null,
         budget || null,
+        track || null,
       ]
     );
   } catch {

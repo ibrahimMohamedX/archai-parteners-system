@@ -158,6 +158,7 @@ alter table leads add column if not exists goals text;
 alter table leads add column if not exists reference_url text;
 alter table leads add column if not exists shape text;
 alter table leads add column if not exists budget text;
+alter table leads add column if not exists track text;
 alter table leads alter column partner_id drop not null;
 
 alter table projects add column if not exists admin_id uuid references users(id) on delete set null;
