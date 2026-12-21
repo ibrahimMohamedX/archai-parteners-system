@@ -121,7 +121,17 @@ export function AddProject({ m, partners, leads }: { m: Messages; partners: Part
   );
 }
 
-export function EditProject({ m, project, locale }: { m: Messages; project: ProjectRow; locale: Locale }) {
+export function EditProject({
+  m,
+  project,
+  locale,
+  leads,
+}: {
+  m: Messages;
+  project: ProjectRow;
+  locale: Locale;
+  leads: LeadOption[];
+}) {
   const [state, action, pending] = useActionState(updateProjectAction, null as ProjectState);
   const closed = project.closed_at ? isoDay(project.closed_at as unknown as string) : '';
 
@@ -153,6 +163,17 @@ export function EditProject({ m, project, locale }: { m: Messages; project: Proj
             <option value="lost">{m.projects.statusLost}</option>
           </Select>
         </div>
+      </div>
+      <div className="field">
+        <label htmlFor="ep-lead">{m.projects.lead}</label>
+        <Select id="ep-lead" name="lead_id" defaultValue={project.lead_id || ''}>
+          <option value="">{m.projects.noLead}</option>
+          {leads.map((lead) => (
+            <option key={lead.id} value={lead.id}>
+              {lead.name}
+            </option>
+          ))}
+        </Select>
       </div>
       <DateField id="ep-closed" name="closed_at" defaultValue={closed} locale={locale} label={m.projects.closedAt} />
       {state?.error ? <div className="form-error">{state.error}</div> : null}

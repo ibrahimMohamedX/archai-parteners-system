@@ -115,6 +115,13 @@ export async function updateProjectAction(_prev: ProjectState, formData: FormDat
   const title = String(formData.get('title') || '').trim().slice(0, 120);
   const value = parseValue(formData.get('value'));
   const status = String(formData.get('status') || existing.status);
+  // The lead can be attached (or cleared) later, when the admin knows which one it was.
+  const leadRaw = formData.get('lead_id');
+  const leadId = leadRaw === null ? undefined : String(leadRaw).trim() || null;
+  if (leadId) {
+    const taken = await one<{ id: string }>('select id from projects where lead_id = $1 and id <> $2 limit 1', [leadId, id]);
+    if (taken) return { error: m.projects.leadTaken };
+  }
   const closedRaw = String(formData.get('closed_at') || '').trim();
   const allowed = ['open', 'won', 'lost'];
 
@@ -135,8 +142,11 @@ export async function updateProjectAction(_prev: ProjectState, formData: FormDat
     const context = await partnerCommissionContext(existing.partner_id, id);
     const { rate } = rateForDeal(context);
     await q(
-      'update projects set title = $1, value = $2, status = $3, closed_at = $4, rate_applied = $5, commission_amount = $6 where id = $7',
-      [title || m.projects.untitled, value, status, closedAt, rate, commissionAmount(value, rate), id]
+      `update projects
+          set title = $1, value = $2, status = $3, closed_at = $4, rate_applied = $5, commission_amount = $6,
+              lead_id = coalesce($8, lead_id)
+        where id = $7`,
+      [title || m.projects.untitled, value, status, closedAt, rate, commissionAmount(value, rate), id, leadId ?? null]
     );
   } else {
     await q(

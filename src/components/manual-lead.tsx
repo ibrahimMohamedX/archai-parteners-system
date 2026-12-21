@@ -12,8 +12,40 @@ export function ManualLead({ m, partners }: { m: Messages; partners: { id: strin
   const [state, action, pending] = useActionState(createManualLeadAction, null as ManualLeadState);
   const [localError, setLocalError] = useState<string | null>(null);
   const router = useRouter();
+
+  // A refresh in the middle of typing must not lose what was typed.
+  const DRAFT = 'archai-admin-lead-draft';
+  type Draft = { name?: string; phone?: string; description?: string; partner?: string; track?: string };
+  const [draft, setDraft] = useState<Draft>({});
   useEffect(() => {
-    if (state?.ok) router.refresh();
+    try {
+      const raw = window.localStorage.getItem(DRAFT);
+      if (raw) setDraft(JSON.parse(raw) as Draft);
+    } catch {
+      /* ignore a broken draft */
+    }
+  }, []);
+  const keep = (field: keyof Draft, value: string) => {
+    setDraft((prev) => {
+      const next = { ...prev, [field]: value };
+      try {
+        window.localStorage.setItem(DRAFT, JSON.stringify(next));
+      } catch {
+        /* storage may be full or blocked */
+      }
+      return next;
+    });
+  };
+  useEffect(() => {
+    if (state?.ok) {
+      try {
+        window.localStorage.removeItem('archai-admin-lead-draft');
+      } catch {
+        /* nothing to clear */
+      }
+      setDraft({});
+      router.refresh();
+    }
   }, [state, router]);
 
 
@@ -61,15 +93,15 @@ export function ManualLead({ m, partners }: { m: Messages; partners: { id: strin
         <div className="grid-2">
           <div className="field">
             <label htmlFor="ml-name">{m.dash.leadName}</label>
-            <input id="ml-name" name="name" className="input" required minLength={2} />
+            <input id="ml-name" name="name" className="input" required minLength={2} defaultValue={draft.name || ''} onChange={(e) => keep('name', e.target.value)} />
           </div>
           <div className="field">
             <label htmlFor="ml-phone">{m.dash.leadPhone}</label>
-            <input id="ml-phone" name="phone" className="input" required inputMode="tel" dir="ltr" />
+            <input id="ml-phone" name="phone" className="input" required inputMode="tel" dir="ltr" defaultValue={draft.phone || ''} onChange={(e) => keep('phone', e.target.value)} />
           </div>
           <div className="field">
             <label htmlFor="ml-partner">{m.dash.addLeadPartner}</label>
-            <Select id="ml-partner" name="partner_id" required defaultValue="">
+            <Select id="ml-partner" name="partner_id" required defaultValue={draft.partner || ''} onChange={(e) => keep('partner', e.target.value)}>
               <option value="" disabled>
                 {m.dash.addLeadPickPartner}
               </option>
@@ -83,7 +115,7 @@ export function ManualLead({ m, partners }: { m: Messages; partners: { id: strin
           </div>
           <div className="field">
             <label htmlFor="ml-track">{m.track.label}</label>
-            <Select id="ml-track" name="track" defaultValue="">
+            <Select id="ml-track" name="track" defaultValue={draft.track || ''} onChange={(e) => keep('track', e.target.value)}>
               <option value="">{m.track.none}</option>
               <option value="embedded">{m.track.embedded}</option>
               <option value="software">{m.track.software}</option>
@@ -93,7 +125,7 @@ export function ManualLead({ m, partners }: { m: Messages; partners: { id: strin
             <label htmlFor="ml-desc">
               {m.lead.description} <span className="optional">{m.common.optional}</span>
             </label>
-            <input id="ml-desc" name="description" className="input" maxLength={600} />
+            <input id="ml-desc" name="description" className="input" maxLength={600} defaultValue={draft.description || ''} onChange={(e) => keep('description', e.target.value)} />
           </div>
         </div>
         {localError ? <div className="form-error">{localError}</div> : null}

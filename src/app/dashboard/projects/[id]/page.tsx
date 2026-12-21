@@ -6,6 +6,7 @@ import { getMessages } from '@/lib/i18n-server';
 import { getProject } from '@/lib/projects';
 import { deleteProjectAction } from '@/app/actions/projects';
 import { EditProject } from '@/components/project-form';
+import { q } from '@/lib/db';
 import { ConfirmButton } from '@/components/confirm-button';
 import { formatDate, formatNumber } from '@/lib/format';
 
@@ -19,6 +20,19 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   if (user.role !== 'admin' && project.partner_id !== user.partnerId) notFound();
 
   const { locale, m } = await getMessages();
+  // Leads that have no project yet, plus this project's own lead.
+  const leadRows = user.role === 'admin'
+    ? await q<{ id: string; name: string; partner_id: string | null }>(
+        `select l.id, l.name, l.partner_id
+           from leads l
+          where l.id = $1
+             or not exists (select 1 from projects p where p.lead_id = l.id)
+          order by l.created_at desc
+          limit 200`,
+        [project.lead_id]
+      )
+    : [];
+  const leadOptions = leadRows.map((lead) => ({ id: lead.id, name: lead.name, partnerId: lead.partner_id }));
   const isAdmin = user.role === 'admin';
   const statusLabel =
     project.status === 'won' ? m.projects.statusWon : project.status === 'lost' ? m.projects.statusLost : m.projects.statusOpen;
@@ -92,7 +106,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </div>
         </section>
 
-        {isAdmin ? <EditProject m={m} project={project} locale={locale} /> : null}
+        {isAdmin ? <EditProject m={m} project={project} locale={locale} leads={leadOptions} /> : null}
       </div>
     </>
   );
