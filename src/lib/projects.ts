@@ -36,7 +36,9 @@ const PROJECT_SELECT = `select pr.id, pr.partner_id, p.name as partner_name, p.c
        pr.commission_amount::float8 as commission_amount,
        pr.created_at
   from projects pr
-  join partners p on p.id = pr.partner_id
+  -- A project made from an admin's own lead has no partner; an inner join here hid
+  -- it from its own page, from the lead, and from every total.
+  left join partners p on p.id = pr.partner_id
   left join leads l on l.id = pr.lead_id`;
 
 export type SettingsRow = CommissionSettings & { updated_at?: string };
