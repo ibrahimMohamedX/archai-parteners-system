@@ -50,6 +50,11 @@ export function ManualLead({ m, partners }: { m: Messages; partners: { id: strin
             setLocalError(m.common.errRequired);
             return;
           }
+          if (!String(data.get('partner_id') || '')) {
+            event.preventDefault();
+            setLocalError(m.dash.addLeadPickPartnerError);
+            return;
+          }
           setLocalError(null);
         }}
       >
@@ -64,7 +69,11 @@ export function ManualLead({ m, partners }: { m: Messages; partners: { id: strin
           </div>
           <div className="field">
             <label htmlFor="ml-partner">{m.dash.addLeadPartner}</label>
-            <Select id="ml-partner" name="partner_id" required>
+            <Select id="ml-partner" name="partner_id" required defaultValue="">
+              <option value="" disabled>
+                {m.dash.addLeadPickPartner}
+              </option>
+              <option value="admin">{m.dash.addLeadNoPartner}</option>
               {partners.map((partner) => (
                 <option key={partner.id} value={partner.id}>
                   {partner.name}

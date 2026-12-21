@@ -176,14 +176,14 @@ export function rateForDeal(context: CommissionContext): RateResult {
   // Nothing closed for the whole inactivity window: the partner drops to the base rate.
   let inactive = false;
   if (settings.inactivity_months > 0 && closedDeals.length > 0) {
+    // The window is "this month plus the N-1 months before it": a deal closed
+    // this month keeps the partner active, which is what "no deals for 2 months"
+    // is supposed to mean.
+    let quiet = closedInMonth(closedDeals, currentMonth) === 0;
     let key = currentMonth;
-    let quiet = true;
-    for (let i = 0; i < settings.inactivity_months; i += 1) {
+    for (let i = 0; quiet && i < settings.inactivity_months - 1; i += 1) {
       key = previousMonthKey(key);
-      if (closedInMonth(closedDeals, key) > 0) {
-        quiet = false;
-        break;
-      }
+      if (closedInMonth(closedDeals, key) > 0) quiet = false;
     }
     inactive = quiet;
   }

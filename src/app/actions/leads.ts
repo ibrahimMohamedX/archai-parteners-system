@@ -216,10 +216,12 @@ export async function updateLeadStatusAction(formData: FormData): Promise<LeadSt
 export type ManualLeadState = { ok?: boolean; error?: string } | null;
 
 export async function createManualLeadAction(_prev: ManualLeadState, formData: FormData): Promise<ManualLeadState> {
-  await requireAdmin();
+  const me = await requireAdmin();
   const { m } = await getMessages();
 
-  const partnerId = String(formData.get('partner_id') || '');
+  const chosen = String(formData.get('partner_id') || '');
+  // "admin" means the lead belongs to the admin who added it, not to a partner.
+  const partnerId = chosen === 'admin' ? null : chosen;
   const name = String(formData.get('name') || '').trim().slice(0, 80);
   const phone = normalizePhone(String(formData.get('phone') || ''));
   const description = String(formData.get('description') || '').trim().slice(0, 600);
@@ -227,11 +229,12 @@ export async function createManualLeadAction(_prev: ManualLeadState, formData: F
 
   if (name.length < 2) return { error: m.lead.errName };
   if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
-  if (!partnerId) return { error: m.lead.errPartner };
+  if (!chosen) return { error: m.dash.addLeadPickPartnerError };
 
   try {
-    await q('insert into leads (partner_id, name, phone, description, track) values ($1, $2, $3, $4, $5)', [
+    await q('insert into leads (partner_id, admin_id, name, phone, description, track) values ($1, $2, $3, $4, $5, $6)', [
       partnerId,
+      partnerId ? null : me.id,
       name,
       phone,
       description,
