@@ -17,8 +17,7 @@ export default async function SettingsPage() {
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow">{m.projects.commissions}</span>
-          <h1 style={{ marginTop: 8 }}>{m.projects.settingsTitle}</h1>
+          <h1>{m.projects.settingsTitle}</h1>
           <p>{m.projects.settingsSub}</p>
         </div>
       </div>

@@ -33,6 +33,7 @@ export function LeadStatusSelect({
     const data = new FormData();
     data.set('id', id);
     data.set('status', next);
+    data.set('current', current);
     if (value !== undefined) data.set('value', value);
     setCurrent(next);
     setError(null);

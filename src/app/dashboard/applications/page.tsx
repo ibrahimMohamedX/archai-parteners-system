@@ -22,8 +22,7 @@ export default async function ApplicationsPage() {
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow">{m.apply.titleAdmin}</span>
-          <h1 style={{ marginTop: 8 }}>{m.apply.titleAdmin}</h1>
+          <h1>{m.apply.titleAdmin}</h1>
           <p>{m.apply.subAdmin}</p>
         </div>
       </div>
@@ -45,7 +44,9 @@ export default async function ApplicationsPage() {
               <div style={{ minWidth: 200, flex: 1 }}>
                 <b>{application.name}</b>
                 <small className="muted" style={{ display: 'block', direction: 'ltr' }}>
-                  {application.phone}
+                  <span title={application.phone || ''} style={{ display: 'inline-block', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'bottom' }}>
+                    {application.phone}
+                  </span>
                   {application.email ? ` · ${application.email}` : ''}
                 </small>
                 {application.facebook ? (

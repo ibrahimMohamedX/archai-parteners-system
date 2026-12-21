@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { one, q } from '@/lib/db';
 import { hashPassword, requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
@@ -95,10 +96,13 @@ export async function deletePartnerAction(formData: FormData): Promise<void> {
             (select count(*)::int from projects where partner_id = $1) as projects`,
     [id]
   );
-  if ((attached?.leads ?? 0) > 0 || (attached?.projects ?? 0) > 0) return;
+  if ((attached?.leads ?? 0) > 0 || (attached?.projects ?? 0) > 0) {
+    redirect('/dashboard/partners?blocked=delete');
+  }
   await q('delete from partners where id = $1', [id]);
   revalidatePath('/dashboard/partners');
   revalidatePath('/dashboard');
+  redirect('/dashboard/partners?deleted=1');
 }
 
 export type PartnerEditState = { ok?: boolean; error?: string } | null;

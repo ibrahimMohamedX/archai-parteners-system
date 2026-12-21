@@ -40,7 +40,7 @@ export function ApplyForm({ m }: { m: Messages }) {
       </div>
       <div className="field">
         <label htmlFor="ap-phone">{m.apply.phone}</label>
-        <input id="ap-phone" name="phone" className="input" dir="ltr" inputMode="tel" required minLength={8} />
+        <input id="ap-phone" name="phone" className="input" dir="ltr" inputMode="tel" required minLength={8} maxLength={20} />
       </div>
       <div className="field">
         <label htmlFor="ap-email">

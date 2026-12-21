@@ -64,7 +64,7 @@ export default async function DuplicatesPage() {
   const total = byPhone.length + byEmail.length + byFacebook.length;
 
   const sections = [
-    { title: m.dupes.phone, groups: byPhone, keyLabel: (g: Group) => g.key },
+    { title: m.dupes.phone, groups: byPhone, keyLabel: (g: Group) => g.rows[0]?.phone || g.key },
     { title: m.dupes.email, groups: byEmail, keyLabel: (g: Group) => g.key },
     { title: m.dupes.facebook, groups: byFacebook, keyLabel: (g: Group) => g.key },
   ];
@@ -92,8 +92,7 @@ export default async function DuplicatesPage() {
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow">{m.dupes.title}</span>
-          <h1 style={{ marginTop: 8 }}>{m.dupes.title}</h1>
+          <h1>{m.dupes.title}</h1>
           <p>{m.dupes.sub}</p>
         </div>
       </div>

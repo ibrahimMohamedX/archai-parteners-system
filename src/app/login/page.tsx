@@ -24,7 +24,7 @@ export default async function LoginPage() {
     locale === 'ar' ? { light: 'فاتح', dark: 'داكن', system: 'النظام' } : { light: 'Light', dark: 'Dark', system: 'System' };
 
   return (
-    <div className="center-page">
+    <main className="center-page">
       <div className="auth-card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <Brand sub={m.brand.sub} />
@@ -45,6 +45,6 @@ export default async function LoginPage() {
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

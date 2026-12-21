@@ -3,6 +3,7 @@ import './globals.css';
 import { dir } from '@/lib/i18n';
 import { getLocale, getMessages } from '@/lib/i18n-server';
 import { getTheme } from '@/lib/theme';
+import { DialogBehaviour } from '@/components/dialog-behaviour';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { m } = await getMessages();
@@ -24,7 +25,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href="/fonts/fonts.css" />
         <meta name="theme-color" content={theme === 'dark' ? '#07080b' : '#f4f4f8'} />
       </head>
-      <body>{children}</body>
+      <body>
+        <DialogBehaviour />
+        {children}
+      </body>
     </html>
   );
 }

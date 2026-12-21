@@ -24,8 +24,7 @@ export default async function AdminsPage() {
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow">{m.admins.title}</span>
-          <h1 style={{ marginTop: 8 }}>{m.admins.title}</h1>
+          <h1>{m.admins.title}</h1>
           <p>{m.admins.sub}</p>
         </div>
       </div>

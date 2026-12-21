@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 export default async function PartnersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; blocked?: string; deleted?: string }>;
 }) {
   await requireAdmin();
   const params = await searchParams;
@@ -38,10 +38,11 @@ export default async function PartnersPage({
 
   return (
     <>
+      {params.blocked === 'delete' ? <div className="form-error">{m.dash.partnerDeleteBlocked}</div> : null}
+      {params.deleted === '1' ? <div className="form-note">{m.dash.partnerDeleted}</div> : null}
       <div className="page-head">
         <div>
-          <span className="eyebrow">{m.dash.partners}</span>
-          <h1 style={{ marginTop: 8 }}>{m.dash.partnersTitle}</h1>
+          <h1>{m.dash.partnersTitle}</h1>
           <p>{m.dash.partnersSub}</p>
         </div>
         <AddPartner m={m} siteUrl={siteUrl} />

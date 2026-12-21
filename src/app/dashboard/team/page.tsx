@@ -24,8 +24,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow">{m.dash.team}</span>
-          <h1 style={{ marginTop: 8 }}>{m.dash.teamTitle}</h1>
+          <h1>{m.dash.teamTitle}</h1>
           <p>{m.dash.teamSub}</p>
         </div>
         <AddAdmin m={m} />

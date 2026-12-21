@@ -16,6 +16,7 @@ import { getSettings, partnerCommissionContext } from '@/lib/projects';
 export type LeadFormState = {
   error?: string;
   ok?: boolean;
+  values?: { name?: string; phone?: string; description?: string };
   waUrl?: string;
   partnerName?: string;
   leadName?: string;
@@ -44,8 +45,10 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   const track = rawTrack === 'embedded' || rawTrack === 'software' ? rawTrack : '';
   const honeypot = String(formData.get('website') || '').trim();
 
-  if (name.length < 2) return { error: m.lead.errName };
-  if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
+  const values = { name, phone, description };
+  if (name.length < 2) return { error: m.lead.errName, values };
+  if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone, values };
+  if (phone.replace(/\D/g, '').length > 15) return { error: m.lead.errPhoneLong, values };
 
   const headerBag = await headers();
   const ip = (headerBag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
@@ -68,8 +71,17 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
       );
   if (!partner && !admin) return { error: m.lead.errPartner };
 
+  // A double click sends the same lead twice: keep the first, answer the second
+  // with the same message instead of storing a duplicate.
+  const twin = await one<{ id: string }>(
+    `select id from leads
+      where phone = $1 and name = $2 and created_at > now() - interval '90 seconds'
+      order by created_at desc limit 1`,
+    [phone, name]
+  );
+
   try {
-    await q(
+    if (!twin) await q(
       `insert into leads (partner_id, admin_id, name, phone, description, email, idea_type, audience, goals, reference_url, shape, budget, track)
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
       [
@@ -137,13 +149,17 @@ export async function updateLeadStatusAction(formData: FormData): Promise<LeadSt
   const id = String(formData.get('id') || '');
   const status = String(formData.get('status') || '') as LeadStatus;
   const rawValue = String(formData.get('value') || '').trim();
-  if (!id || !LEAD_STATUSES.includes(status)) return;
+  if (!id || !LEAD_STATUSES.includes(status)) return { ok: false, error: m.common.error };
 
   const lead = await one<{ id: string; partner_id: string | null; admin_id: string | null; name: string; status: LeadStatus }>(
     'select id, partner_id, admin_id, name, status from leads where id = $1',
     [id]
   );
-  if (!lead) return;
+  if (!lead) return { ok: false, error: m.common.error };
+
+  // Someone else changed this lead while the page was open: say so, do not overwrite.
+  const seen = String(formData.get('current') || '');
+  if (seen && seen !== lead.status) return { ok: false, error: m.lead.changedElsewhere };
 
   // One way only: a won deal may fall to lost, never back to an earlier stage.
   if (lead.status === 'won' && status !== 'won' && status !== 'lost') {
@@ -239,6 +255,7 @@ export async function createManualLeadAction(_prev: ManualLeadState, formData: F
 
   if (name.length < 2) return { error: m.lead.errName };
   if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
+  if (phone.replace(/\D/g, '').length > 15) return { error: m.lead.errPhoneLong };
   if (!chosen) return { error: m.dash.addLeadPickPartnerError };
 
   try {

@@ -55,8 +55,7 @@ export default async function ProjectsPage({
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow">{m.projects.title}</span>
-          <h1 style={{ marginTop: 8 }}>{m.projects.title}</h1>
+          <h1>{m.projects.title}</h1>
           <p>{m.projects.subtitle}</p>
         </div>
         {isAdmin ? <AddProject m={m} partners={partners.map((p) => ({ id: p.id, name: p.name }))} leads={[]} /> : null}

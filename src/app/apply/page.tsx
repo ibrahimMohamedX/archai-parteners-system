@@ -9,7 +9,7 @@ export default async function ApplyPage() {
   const { m } = await getMessages();
 
   return (
-    <div className="center-page">
+    <main className="center-page">
       <div className="auth-card">
         <div className="auth-head">
           <Brand sub={m.brand.sub} />
@@ -21,6 +21,6 @@ export default async function ApplyPage() {
           {m.login.backHome}
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

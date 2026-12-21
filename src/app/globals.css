@@ -9,14 +9,16 @@
   --border-strong: #d2d4e0;
   --text: #0a0b10;
   --muted: #5b6376;
-  --faint: #8b91a3;
+  --faint: #5f6678;
   --violet: #6236ff;
   --violet-strong: #4f26e0;
+  --violet-btn: #5a30e8;
+  --violet-btn-hover: #4a22cf;
   --violet-soft: rgba(98, 54, 255, 0.1);
   --coral: #e8485c;
-  --green: #0e9f6e;
+  --green: #0b7a55;
   --green-soft: rgba(14, 159, 110, 0.12);
-  --amber: #b7791f;
+  --amber: #8a580e;
   --shadow-sm: 0 1px 2px rgba(10, 11, 16, 0.06);
   --shadow-md: 0 12px 32px -12px rgba(10, 11, 16, 0.18);
   --shadow-lg: 0 40px 80px -40px rgba(10, 11, 16, 0.35);
@@ -41,6 +43,8 @@
   --faint: #6f7789;
   --violet: #8b6bff;
   --violet-strong: #a48cff;
+  --violet-btn: #6b4ae8;
+  --violet-btn-hover: #5b3ad6;
   --violet-soft: rgba(139, 107, 255, 0.14);
   --coral: #ff6b7a;
   --green: #34d399;
@@ -459,7 +463,7 @@ html[dir='rtl'] .referrer { padding: 6px 6px 6px 14px; }
 .page-head h1 { font-size: 26px; }
 .page-head p { color: var(--muted); font-size: 14px; margin-top: 4px; }
 
-.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
 .stat {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 18px; display: flex; flex-direction: column; gap: 6px; position: relative; overflow: hidden;
@@ -952,3 +956,98 @@ td[data-label] > .muted { white-space: nowrap; }
   .table-wrap td { padding-block: 6px; }
 }
 .wiz-counter { font-size: 11px; color: var(--muted); align-self: flex-end; margin-top: 4px; }
+
+
+/* ============ round 2: accessibility, contrast and phone layout ============ */
+
+/* Nothing in the public header may sit outside the viewport on a phone. */
+@media (max-width: 560px) {
+  .pub-nav { flex-wrap: wrap; row-gap: 10px; }
+  .pub-nav-actions { width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 8px; min-width: 0; }
+  .pub-nav-actions > * { flex: 0 0 auto; }
+  .pub-nav-actions .btn, .pub-nav-actions .seg { white-space: nowrap; }
+}
+
+/* The QR button is a white pill in both themes: it used to be white on white. */
+.btn-qr { background: #fff; color: #2a1f45; border: 1px solid rgba(10, 11, 16, 0.14); }
+.btn-qr:hover { background: #efeaff; color: #2a1f45; }
+[data-theme='dark'] .btn-qr { background: rgba(255, 255, 255, 0.94); color: #191331; border-color: rgba(255, 255, 255, 0.45); }
+[data-theme='dark'] .btn-qr:hover { background: #fff; color: #191331; }
+
+/* White on the brand violet was 3.7:1 in dark; the button violet is darker. */
+.btn-primary { background: var(--violet-btn, var(--violet)); }
+.btn-primary:hover { background: var(--violet-btn-hover, var(--violet-strong)); }
+thead th { font-size: 12px; }
+
+/* Arabic is cursive: negative tracking closes the joins. */
+html[dir='rtl'] h1, html[dir='rtl'] h2, html[dir='rtl'] h3, html[dir='rtl'] h4 { letter-spacing: normal; }
+html[dir='rtl'] .hero h1 { line-height: 1.35; }
+
+/* Every control a thumb must hit is at least 44px. */
+@media (max-width: 960px) {
+  .seg button { min-height: 44px; min-width: 44px; }
+  .btn-qr, .btn-sm { min-height: 44px; }
+  .toolbar select, .toolbar input, select { min-height: 44px; }
+  .nav-item { min-height: 48px; }
+  .sidebar form button { min-height: 44px; min-width: 44px; }
+}
+
+/* On a phone a dialog needs a scrim, or it reads as part of the page. */
+@media (max-width: 760px) {
+  .modal-backdrop { background: rgba(6, 7, 12, 0.62); padding: 12px; align-items: flex-end; }
+  .modal { width: 100%; max-height: 86vh; overflow-y: auto; }
+}
+
+/* The hero card is animated; reserve its box so the text does not jump. */
+.lead-visual { min-height: 372px; }
+
+/* Long referral URLs get an ellipsis, never a mid-string slice. */
+.copy-box { min-width: 0; max-width: 100%; }
+.copy-box code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.partner-code { min-width: 0; }
+.partner-code span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Referral link card on the partner overview: the URL box must fit the card. */
+.link-card { min-width: 0; }
+.link-card > * { min-width: 0; }
+.link-card .copy-box { max-width: 100%; width: 100%; }
+
+/* Destructive action leaves the navigation corner. */
+.lead-head-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+
+/* Phone nav: four destinations plus a sheet. */
+.nav-more { display: none; }
+.nav-sheet-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(6, 7, 12, 0.6); display: flex; align-items: flex-end; }
+.nav-sheet {
+  width: 100%; background: var(--surface); border-radius: 20px 20px 0 0;
+  padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  box-shadow: 0 -20px 50px -30px rgba(0, 0, 0, 0.6);
+}
+.nav-sheet-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.nav-sheet-head b { font-size: 14px; }
+.nav-sheet .nav-item { min-height: 52px; }
+@media (max-width: 960px) {
+  .nav .nav-item.nav-extra { display: none; }
+  .nav-more { display: flex; }
+}
+
+/* Count of what is on screen, above a long list. */
+.list-count { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: -6px; }
+
+/* On a phone the page action sits at the end, not under the back link. */
+@media (max-width: 760px) {
+  .page-head { flex-direction: column; align-items: stretch; gap: 10px; }
+  .page-head > form, .page-head > .btn, .page-head > a.btn { align-self: flex-end; }
+  .page-head h1 { font-size: 22px; }
+}
+
+/* Phone chrome: one compact row instead of two stacked bars. */
+@media (max-width: 760px) {
+  .sidebar { padding: 10px 14px; gap: 10px; }
+  .sidebar .side-brand { flex: 1; }
+  .topbar { padding: 8px 14px; }
+  .topbar .crumbs { display: none; }
+  .top-actions { margin-inline-start: auto; }
+  .user-chip b { font-size: 13px; }
+}

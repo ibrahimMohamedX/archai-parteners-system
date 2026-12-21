@@ -27,7 +27,9 @@ export async function applyAsPartnerAction(_prev: ApplyState, formData: FormData
   const note = String(formData.get('note') || '').trim().slice(0, 500);
 
   if (name.length < 2) return { error: m.lead.errName };
-  if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 8) return { error: m.lead.errPhone };
+  if (digits.length > 15) return { error: m.lead.errPhoneLong };
   if (email && !EMAIL_RE.test(email)) return { error: m.common.errEmail };
   if (facebook && !/^https?:\/\//i.test(facebook)) return { error: m.apply.errFacebook };
 

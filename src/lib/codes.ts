@@ -50,8 +50,15 @@ export function tempPassword(): string {
   return `ar-${randomSuffix(6)}`;
 }
 
+const DIGIT_MAP: Record<string, string> = {
+  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
+  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+};
+
+/** A phone typed on an Arabic keyboard arrives as ٠١٠…; it must still be a phone. */
 export function normalizePhone(input: string): string {
-  const digits = (input || '').replace(/[^\d+]/g, '');
+  const latin = String(input || '').replace(/[٠-٩۰-۹]/g, (char) => DIGIT_MAP[char] ?? char);
+  const digits = latin.replace(/[^\d+]/g, '');
   if (digits.startsWith('+20')) return `0${digits.slice(3)}`;
   if (digits.startsWith('0020')) return `0${digits.slice(4)}`;
   if (digits.startsWith('20') && digits.length === 12) return `0${digits.slice(2)}`;

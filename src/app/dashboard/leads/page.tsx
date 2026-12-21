@@ -7,6 +7,7 @@ import { getSettings } from '@/lib/projects';
 import { LeadTable } from '@/components/lead-table';
 import { LeadFilters } from '@/components/filters';
 import { ManualLead } from '@/components/manual-lead';
+import { formatNumber } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,8 +68,7 @@ export default async function LeadsPage({
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow">{m.dash.leads}</span>
-          <h1 style={{ marginTop: 8 }}>{m.dash.leads}</h1>
+          <h1>{m.dash.leads}</h1>
           <p>{isAdmin ? m.dash.overviewSub : m.dash.linkHint}</p>
         </div>
         {isAdmin ? <ManualLead m={m} partners={partners.map((p) => ({ id: p.id, name: p.name }))} /> : null}
@@ -101,6 +101,10 @@ export default async function LeadsPage({
         </section>
       ) : null}
 
+      <div className="list-count">
+        {formatNumber(total, locale)} {m.dash.leads}
+        {total > perPage ? ` · ${formatNumber(page, locale)}/${formatNumber(pages, locale)}` : ''}
+      </div>
       <LeadTable leads={leads} locale={locale} m={m} isAdmin={isAdmin} vipLabel={vipLabel} />
 
       <div className="pager">

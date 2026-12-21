@@ -112,6 +112,8 @@ export function IdeaWizard({
   // Step 1 picks the path; every later question comes from that path's own copy.
   const t = track === 'software' ? w.software : w.embedded;
 
+  const [emailError, setEmailError] = useState<string | null>(null);
+
   const canNext = () => {
     if (step === 0) return Boolean(track);
     if (step === 1) return Boolean(answers.idea_type);
@@ -299,7 +301,19 @@ export function IdeaWizard({
                 <label htmlFor="lead-email">
                   {locale === 'en' ? 'Email' : 'الإيميل'} <span className="optional">{m.common.optional}</span>
                 </label>
-                <input id="lead-email" name="email" className="input" dir="ltr" inputMode="email" maxLength={160} placeholder="example@email.com" autoComplete="email" />
+                <input
+                  id="lead-email"
+                  name="email"
+                  className="input"
+                  dir="ltr"
+                  inputMode="email"
+                  maxLength={160}
+                  placeholder="example@email.com"
+                  autoComplete="email"
+                  aria-invalid={emailError ? true : undefined}
+                  onChange={(event) => setEmailError(event.target.value.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(event.target.value.trim()) ? m.common.errEmail : null)}
+                />
+                {emailError ? <div className="form-error">{emailError}</div> : null}
               </div>
               <p className="form-note">{w.privacy}</p>
               {state?.error ? <div className="form-error">{state.error}</div> : null}

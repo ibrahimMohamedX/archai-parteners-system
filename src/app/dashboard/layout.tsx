@@ -43,7 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Brand sub={m.brand.sub} />
         </div>
         <span className="side-label">{m.dash.workspace}</span>
-        <SidebarNav items={items} />
+        <SidebarNav items={items} moreLabel={m.dash.more} closeLabel={m.common.close} />
         <div className="side-bottom">
           <div className="user-chip">
             <span className="avatar" style={{ width: 32, height: 32, borderRadius: 9, fontSize: 12 }}>

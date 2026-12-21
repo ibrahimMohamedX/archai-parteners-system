@@ -44,8 +44,7 @@ export default async function ProfilePage() {
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow">{m.profile.title}</span>
-          <h1 style={{ marginTop: 8 }}>{m.profile.title}</h1>
+          <h1>{m.profile.title}</h1>
           <p>{m.profile.sub}</p>
         </div>
       </div>
