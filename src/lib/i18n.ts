@@ -481,6 +481,21 @@ const ar = {
     code: 'الكود',
     open: 'افتح',
   },
+  dupes: {
+    title: 'احتمال تكرار',
+    sub: 'نفس الموبايل أو الإيميل أو لينك الفيسبوك على أكتر من سجل. عرض بس، من غير دمج ومن غير حذف.',
+    readOnly: 'الصفحة دي للعرض بس',
+    readOnlyHint: 'مفيش دمج ومفيش حذف من هنا. افتح أي سجل وقرر إنت تعمل إيه.',
+    phone: 'نفس الموبايل',
+    email: 'نفس الإيميل',
+    facebook: 'نفس الفيسبوك',
+    partner: 'شريك',
+    application: 'طلب',
+    paused: 'موقوف',
+    pending: 'مستني',
+    records: 'سجلات',
+    none: 'مفيش تكرار ظاهر في البيانات الحالية.',
+  },
 };
 
 export type Messages = typeof ar;
@@ -963,6 +978,21 @@ const en: Messages = {
     deals: 'Deals',
     code: 'Code',
     open: 'Open',
+  },
+  dupes: {
+    title: 'Possible duplicates',
+    sub: 'The same phone, email or Facebook link on more than one record. View only, no merge and no delete.',
+    readOnly: 'This page is view only',
+    readOnlyHint: 'Nothing here merges or deletes. Open any record and decide yourself.',
+    phone: 'Same phone',
+    email: 'Same email',
+    facebook: 'Same Facebook',
+    partner: 'Partner',
+    application: 'Application',
+    paused: 'Paused',
+    pending: 'Waiting',
+    records: 'records',
+    none: 'No duplicates show in the current data.',
   },
 };
 
