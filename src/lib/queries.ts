@@ -8,7 +8,7 @@ export type PartnerWithStats = Partner & {
   login_email: string | null;
 };
 
-export type Stats = { total: number; fresh: number; won: number; week: number };
+export type Stats = { total: number; fresh: number; won: number; week: number; embedded: number; software: number };
 
 export async function getPartnerByCode(code: string): Promise<Partner | null> {
   return one<Partner>('select * from partners where lower(code) = lower($1) and active = true', [code]);
@@ -101,6 +101,7 @@ function leadFilters(options: {
   partnerId?: string | null;
   status?: string | null;
   search?: string | null;
+  track?: string | null;
   excludeAdmin?: boolean;
 }) {
   const where: string[] = [];
@@ -116,6 +117,13 @@ function leadFilters(options: {
   }
   // Admin leads have their own section, so the main list leaves them out.
   if (options.excludeAdmin) where.push('l.admin_id is null');
+  if (options.track && options.track !== 'all') {
+    if (options.track === 'none') where.push("(l.track is null or l.track = '')");
+    else {
+      params.push(options.track);
+      where.push(`l.track = $${params.length}`);
+    }
+  }
   if (options.search) {
     params.push(`%${options.search.trim()}%`);
     where.push(`(l.name ilike $${params.length} or l.phone ilike $${params.length})`);
@@ -129,6 +137,7 @@ export async function listLeads(options: {
   status?: string | null;
   search?: string | null;
   excludeAdmin?: boolean;
+  track?: string | null;
   limit?: number;
   offset?: number;
 } = {}): Promise<Lead[]> {
@@ -138,7 +147,7 @@ export async function listLeads(options: {
 
   return q<Lead>(
     `select l.id, l.partner_id, p.name as partner_name, p.code as partner_code,
-            l.admin_id, a.name as admin_name,
+            l.admin_id, a.name as admin_name, l.track,
             l.name, l.phone, l.description, l.status, l.created_at,
             (select count(*) from leads d where d.phone = l.phone) > 1 as duplicate
        from leads l
@@ -156,6 +165,7 @@ export async function countLeads(options: {
   status?: string | null;
   search?: string | null;
   excludeAdmin?: boolean;
+  track?: string | null;
 } = {}): Promise<number> {
   const { clause, params } = leadFilters(options);
   const row = await one<{ count: number }>(
@@ -165,17 +175,39 @@ export async function countLeads(options: {
   return row?.count ?? 0;
 }
 
+/** How many leads sit in each path, for the filter row and the stat strip. */
+export async function countLeadsByTrack(options: { partnerId?: string | null; excludeAdmin?: boolean } = {}) {
+  const params: any[] = [];
+  const where: string[] = [];
+  if (options.partnerId) {
+    params.push(options.partnerId);
+    where.push(`partner_id = $${params.length}`);
+  }
+  if (options.excludeAdmin) where.push('admin_id is null');
+  const row = await one<{ embedded: number; software: number; none: number; total: number }>(
+    `select count(*) filter (where track = 'embedded')::int as embedded,
+            count(*) filter (where track = 'software')::int as software,
+            count(*) filter (where track is null or track = '')::int as none,
+            count(*)::int as total
+       from leads ${where.length ? `where ${where.join(' and ')}` : ''}`,
+    params
+  );
+  return row ?? { embedded: 0, software: 0, none: 0, total: 0 };
+}
+
 export async function getStats(partnerId?: string | null): Promise<Stats> {
   const params: any[] = [];
   const filter = partnerId ? 'where partner_id = $1' : '';
   if (partnerId) params.push(partnerId);
 
   const [row, deals] = await Promise.all([
-    one<{ total: number; fresh: number; won: number; week: number }>(
+    one<{ total: number; fresh: number; won: number; week: number; embedded: number; software: number }>(
       `select count(*)::int as total,
               count(*) filter (where status = 'new')::int as fresh,
               count(*) filter (where status = 'won')::int as won,
-              count(*) filter (where created_at > now() - interval '7 days')::int as week
+              count(*) filter (where created_at > now() - interval '7 days')::int as week,
+              count(*) filter (where track = 'embedded')::int as embedded,
+              count(*) filter (where track = 'software')::int as software
          from leads ${filter}`,
       params
     ),
@@ -185,7 +217,7 @@ export async function getStats(partnerId?: string | null): Promise<Stats> {
     ),
   ]);
 
-  const base = row ?? { total: 0, fresh: 0, won: 0, week: 0 };
+  const base = row ?? { total: 0, fresh: 0, won: 0, week: 0, embedded: 0, software: 0 };
   // "Won" on the dashboard means closed deals, so every number on the screen agrees.
   return { ...base, won: deals?.deals ?? 0 };
 }

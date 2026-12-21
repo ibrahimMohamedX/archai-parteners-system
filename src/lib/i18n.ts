@@ -29,6 +29,15 @@ const ar = {
     won: 'اتفقنا',
     lost: 'ضاع',
   },
+  track: {
+    label: 'نوع المشروع',
+    all: 'كل الأنواع',
+    embedded: 'إمبيديد / IoT',
+    software: 'سوفتوير',
+    none: 'غير محدد',
+    embeddedShort: 'IoT',
+    softwareShort: 'سوفتوير',
+  },
   landing: {
     navLogin: 'دخول الشركاء',
     eyebrow: 'مشاريع هندسة وتخرج',
@@ -602,6 +611,15 @@ const en: Messages = {
     qualified: 'Qualified',
     won: 'Won',
     lost: 'Lost',
+  },
+  track: {
+    label: 'Project type',
+    all: 'All types',
+    embedded: 'Embedded / IoT',
+    software: 'Software',
+    none: 'Not set',
+    embeddedShort: 'IoT',
+    softwareShort: 'Software',
   },
   landing: {
     navLogin: 'Partner login',

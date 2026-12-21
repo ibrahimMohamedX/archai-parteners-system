@@ -43,11 +43,37 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             </span>
           </div>
           <div className="created-row">
-            <span className="muted">{m.dash.tablePartner}</span>
+            <span className="muted">{m.track.label}</span>
             <span>
-              {isAdmin ? <Link href={`/dashboard/partners/${lead.partner_id}`}>{lead.partner_name}</Link> : lead.partner_name}
+              <span className={`pill ${lead.track === 'embedded' ? 'pill-violet' : lead.track === 'software' ? 'pill-muted' : 'pill-muted'}`}>
+                {lead.track === 'embedded' ? m.track.embedded : lead.track === 'software' ? m.track.software : m.track.none}
+              </span>
             </span>
           </div>
+          <div className="created-row">
+            <span className="muted">{m.dash.tablePartner}</span>
+            <span>
+              {lead.partner_name ? (
+                isAdmin && lead.partner_id ? (
+                  <Link href={`/dashboard/partners/${lead.partner_id}`}>{lead.partner_name}</Link>
+                ) : (
+                  lead.partner_name
+                )
+              ) : lead.admin_name ? (
+                <span>
+                  {lead.admin_name} <span className="muted">· {m.adminLead.via}</span>
+                </span>
+              ) : (
+                '—'
+              )}
+            </span>
+          </div>
+          {lead.email ? (
+            <div className="created-row">
+              <span className="muted">Email</span>
+              <span dir="ltr">{lead.email}</span>
+            </div>
+          ) : null}
           <div className="created-row">
             <span className="muted">{m.dash.tableDate}</span>
             <span>{formatDateTime(lead.created_at, locale)}</span>
@@ -56,6 +82,44 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <span className="muted">{m.dash.tableDesc}</span>
             <span>{lead.description || m.dash.noDescription}</span>
           </div>
+          {lead.idea_type ? (
+            <div className="created-row">
+              <span className="muted">{lead.track === 'embedded' ? m.wizard.embedded.typeQ : m.wizard.software.typeQ}</span>
+              <span>{lead.idea_type}</span>
+            </div>
+          ) : null}
+          {lead.audience ? (
+            <div className="created-row">
+              <span className="muted">{lead.track === 'embedded' ? m.wizard.embedded.audienceQ : m.wizard.software.audienceQ}</span>
+              <span>{lead.audience}</span>
+            </div>
+          ) : null}
+          {lead.goals ? (
+            <div className="created-row">
+              <span className="muted">{lead.track === 'embedded' ? m.wizard.embedded.goalsQ : m.wizard.software.goalsQ}</span>
+              <span>{lead.goals}</span>
+            </div>
+          ) : null}
+          {lead.shape ? (
+            <div className="created-row">
+              <span className="muted">{lead.track === 'embedded' ? m.wizard.embedded.shapeQ : m.wizard.software.shapeQ}</span>
+              <span>{lead.shape}</span>
+            </div>
+          ) : null}
+          {lead.budget ? (
+            <div className="created-row">
+              <span className="muted">{lead.track === 'embedded' ? m.wizard.embedded.budgetQ : m.wizard.software.budgetQ}</span>
+              <span>{lead.budget}</span>
+            </div>
+          ) : null}
+          {lead.reference_url ? (
+            <div className="created-row">
+              <span className="muted">{lead.track === 'embedded' ? m.wizard.embedded.referenceQ : m.wizard.software.referenceQ}</span>
+              <a dir="ltr" href={lead.reference_url} target="_blank" rel="noopener">
+                {lead.reference_url}
+              </a>
+            </div>
+          ) : null}
         </section>
 
         <section className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>

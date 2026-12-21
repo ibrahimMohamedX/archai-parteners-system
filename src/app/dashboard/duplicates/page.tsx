@@ -17,6 +17,7 @@ type Row = {
   created_at: string;
   active: boolean | null;
   status: string | null;
+  track: string | null;
 };
 
 type Group = { key: string; rows: Row[] };
@@ -51,7 +52,7 @@ export default async function DuplicatesPage() {
        from partner_applications
      union all
      select id, 'lead'::text as kind, name, phone, null::text as email, null::text as facebook, created_at,
-            null::boolean as active, status
+            null::boolean as active, status, track
        from leads`
   );
 
@@ -139,7 +140,14 @@ export default async function DuplicatesPage() {
                               </span>
                             ) : null}
                           </td>
-                          <td dir="ltr">{row.phone || '—'}</td>
+                          <td dir="ltr">
+                            {row.phone || '—'}
+                            {row.kind === 'lead' ? (
+                              <span className="pill pill-muted" style={{ marginInlineStart: 8, height: 20, fontSize: 10 }}>
+                                {row.track === 'embedded' ? m.track.embeddedShort : row.track === 'software' ? m.track.softwareShort : m.track.none}
+                              </span>
+                            ) : null}
+                          </td>
                           <td dir="ltr">{row.email || '—'}</td>
                           <td dir="ltr" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {row.facebook || '—'}

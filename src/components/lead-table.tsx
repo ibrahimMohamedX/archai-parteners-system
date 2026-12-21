@@ -57,6 +57,18 @@ export function LeadTable({
                       <span>
                         <b>
                           <a href={`/dashboard/leads/${lead.id}`}>{lead.name}</a>
+                          {lead.track ? (
+                            <span
+                              className={`pill ${lead.track === 'embedded' ? 'pill-violet' : 'pill-muted'}`}
+                              style={{ marginInlineStart: 8, height: 20, fontSize: 10 }}
+                            >
+                              {lead.track === 'embedded' ? m.track.embeddedShort : m.track.softwareShort}
+                            </span>
+                          ) : (
+                            <span className="pill pill-muted" style={{ marginInlineStart: 8, height: 20, fontSize: 10 }}>
+                              {m.track.none}
+                            </span>
+                          )}
                           {lead.admin_id ? (
                             <span className="pill pill-violet" style={{ marginInlineStart: 8, height: 20, fontSize: 10 }}>
                               {vipLabel || m.adminLead.vip}

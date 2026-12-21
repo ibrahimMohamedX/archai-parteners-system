@@ -11,12 +11,18 @@ export function LeadFilters({
   allStatuses,
   allPartners,
   searchPlaceholder,
+  trackLabels,
+  trackCounts,
+  showPartnerFilter = true,
 }: {
   statusLabels: Record<LeadStatus, string>;
   partnerOptions: { id: string; name: string }[];
+  showPartnerFilter?: boolean;
   allStatuses: string;
   allPartners: string;
   searchPlaceholder: string;
+  trackLabels: { label: string; all: string; embedded: string; software: string; none: string };
+  trackCounts?: { embedded: number; software: number; none: number };
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -54,6 +60,26 @@ export function LeadFilters({
         ))}
       </Select>
       <Select
+        defaultValue={params.get('track') || 'all'}
+        aria-label={trackLabels.label}
+        onChange={(event) => update('track', event.target.value)}
+      >
+        <option value="all">{trackLabels.all}</option>
+        <option value="embedded">
+          {trackLabels.embedded}
+          {trackCounts ? ` (${trackCounts.embedded})` : ''}
+        </option>
+        <option value="software">
+          {trackLabels.software}
+          {trackCounts ? ` (${trackCounts.software})` : ''}
+        </option>
+        <option value="none">
+          {trackLabels.none}
+          {trackCounts ? ` (${trackCounts.none})` : ''}
+        </option>
+      </Select>
+      {showPartnerFilter ? (
+      <Select
         defaultValue={params.get('partner') || 'all'}
         aria-label={allPartners}
         onChange={(event) => update('partner', event.target.value)}
@@ -65,6 +91,7 @@ export function LeadFilters({
           </option>
         ))}
       </Select>
+      ) : null}
     </div>
   );
 }
