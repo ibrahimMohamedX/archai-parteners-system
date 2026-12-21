@@ -45,10 +45,12 @@ export default async function DuplicatesPage() {
   // partner or an application that shares the number; they never form an email or
   // Facebook group on their own.
   const rows = await q<Row>(
-    `select id, 'partner'::text as kind, name, phone, email, facebook, created_at, active, null::text as status
+    `select id, 'partner'::text as kind, name, phone, email, facebook, created_at, active, null::text as status,
+            null::text as track
        from partners
      union all
-     select id, 'application'::text as kind, name, phone, email, facebook, created_at, null::boolean as active, status
+     select id, 'application'::text as kind, name, phone, email, facebook, created_at, null::boolean as active, status,
+            null::text as track
        from partner_applications
      union all
      select id, 'lead'::text as kind, name, phone, null::text as email, null::text as facebook, created_at,

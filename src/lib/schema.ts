@@ -159,6 +159,15 @@ alter table leads add column if not exists reference_url text;
 alter table leads add column if not exists shape text;
 alter table leads add column if not exists budget text;
 alter table leads add column if not exists track text;
+-- Two admins closing the same lead at once must not produce two won deals.
+-- Wrapped so a pre-existing duplicate cannot stop the app from starting.
+do $$
+begin
+  create unique index if not exists projects_one_won_per_lead
+    on projects (lead_id) where lead_id is not null and status = 'won';
+exception when others then
+  raise notice 'skipped projects_one_won_per_lead: %', sqlerrm;
+end $$;
 alter table leads alter column partner_id drop not null;
 
 alter table projects add column if not exists admin_id uuid references users(id) on delete set null;

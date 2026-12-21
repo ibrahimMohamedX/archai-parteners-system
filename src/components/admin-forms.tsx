@@ -42,7 +42,7 @@ export function AddPartner({ m, siteUrl }: { m: Messages; siteUrl: string }) {
   }
 
   return (
-    <div className="panel" style={{ width: '100%' }}>
+    <div className="panel" role="dialog" aria-modal="true" aria-label={m.dash.addPartner} style={{ width: '100%' }}>
       <div className="panel-head">
         <div>
           <h2>{m.dash.addPartner}</h2>

@@ -5,6 +5,8 @@ import { one } from '@/lib/db';
 import { createSession, destroySession, hashPassword, verifyPassword } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { countUsers, findPartnerUserByCode, findPartnerUserByPhone } from '@/lib/queries';
+import { rateLimit } from '@/lib/rate-limit';
+import { headers } from 'next/headers';
 
 export type AuthState = { error?: string } | null;
 
@@ -14,6 +16,13 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
   const password = String(formData.get('password') || '');
 
   if (!identifier || !password) return { error: m.login.invalid };
+
+  // Slow down password guessing: a few tries per identifier and per address.
+  const bag = await headers();
+  const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
+  if (!rateLimit(`login:${identifier.toLowerCase()}`, 8) || !rateLimit(`login-ip:${ip}`, 30)) {
+    return { error: m.login.tooMany };
+  }
 
   type LoginRow = { id: string; password_hash: string; active: boolean };
   const byEmail = (value: string) =>

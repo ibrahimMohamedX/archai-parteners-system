@@ -105,6 +105,12 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 export async function requireUser(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect('/login');
+  // A partner session without a partner row would otherwise fall through to
+  // "no filter" and read every partner's data. Send it back to the door.
+  if (user.role === 'partner' && !user.partnerId) {
+    await destroySession();
+    redirect('/login');
+  }
   return user;
 }
 

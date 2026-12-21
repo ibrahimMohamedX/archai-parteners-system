@@ -27,6 +27,8 @@ const EMPTY: Answers = {
   budget: '',
 };
 
+const STORE_KEY = 'archai-idea-draft';
+
 export function IdeaWizard({
   code,
   partnerName,
@@ -42,13 +44,44 @@ export function IdeaWizard({
   const [track, setTrack] = useState<Track | null>(null);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>(EMPTY);
+  const [restored, setRestored] = useState(false);
   const w = m.wizard;
   const total = 9;
   const Next = locale === 'ar' ? ArrowLeft : ArrowRight;
   const Back = locale === 'ar' ? ArrowRight : ArrowLeft;
 
+  // A refresh mid-wizard must not throw the answers away.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { track?: Track | null; step?: number; answers?: Answers };
+        if (saved.track) setTrack(saved.track);
+        if (typeof saved.step === 'number' && saved.step > 0 && saved.step < 8) setStep(saved.step);
+        if (saved.answers) setAnswers({ ...EMPTY, ...saved.answers });
+      }
+    } catch {
+      /* a broken draft is not worth an error */
+    }
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      window.localStorage.setItem(STORE_KEY, JSON.stringify({ track, step, answers }));
+    } catch {
+      /* private mode: the draft just will not persist */
+    }
+  }, [track, step, answers, restored]);
+
   useEffect(() => {
     if (!state?.waUrl) return;
+    try {
+      window.localStorage.removeItem(STORE_KEY);
+    } catch {
+      /* ignore */
+    }
     const timer = setTimeout(() => {
       window.location.href = state.waUrl as string;
     }, 1400);
@@ -193,6 +226,9 @@ export function IdeaWizard({
               value={answers.description}
               onChange={(event) => setAnswers((prev) => ({ ...prev, description: event.target.value }))}
             />
+            <span className="wiz-counter" dir="ltr">
+              {answers.description.length} / 600
+            </span>
           </>
         ) : null}
 
@@ -287,7 +323,7 @@ export function IdeaWizard({
             <span />
           )}
           <button type="button" className="btn btn-primary btn-sm" disabled={!canNext()} onClick={() => setStep((s) => s + 1)}>
-            {step === 5 || step === 7 ? w.skip : w.next}
+            {step === 5 ? w.skip : w.next}
             <Next size={15} className="rtl-flip" />
           </button>
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, MessageCircle, PenLine, Sparkles } from 'lucide-react';
 import type { Locale, Messages } from '@/lib/i18n';
 import { initials } from '@/lib/format';
@@ -23,6 +23,19 @@ export function LeadPage({
 }) {
   const gold = Boolean(adminName);
   const [mode, setMode] = useState<'choose' | 'explain' | 'direct'>('choose');
+
+  // A refresh in the middle of the wizard drops the visitor back into it, not to
+  // the first screen, because the answers are still saved.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem('archai-idea-draft');
+      if (!raw) return;
+      const draft = JSON.parse(raw) as { step?: number; track?: string | null };
+      if (draft && (draft.step || draft.track)) setMode('explain');
+    } catch {
+      /* ignore a broken draft */
+    }
+  }, []);
   const Back = locale === 'ar' ? ArrowRight : ArrowLeft;
 
   return (

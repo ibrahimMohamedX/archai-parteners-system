@@ -96,10 +96,10 @@ export async function partnerCommissionContext(
       partnerId,
     ]),
     q<ClosedDeal>(
-      `select value::float8 as value, closed_at
+      `select value::float8 as value, coalesce(closed_at, created_at) as closed_at
          from projects
         where partner_id = $1 and status = 'won' and ($2::uuid is null or id <> $2::uuid)
-        order by closed_at asc nulls last, created_at asc`,
+        order by coalesce(closed_at, created_at) asc`,
       [partnerId, excludeProjectId || null]
     ),
   ]);
@@ -116,10 +116,10 @@ export async function partnerCommissionContext(
 
 export async function partnerClosedDeals(partnerId: string): Promise<ClosedDeal[]> {
   const deals = await q<ClosedDeal>(
-    `select value::float8 as value, closed_at
+    `select value::float8 as value, coalesce(closed_at, created_at) as closed_at
        from projects
       where partner_id = $1 and status = 'won'
-      order by closed_at asc nulls last, created_at asc`,
+      order by coalesce(closed_at, created_at) asc`,
     [partnerId]
   );
   return deals.map((deal) => ({
@@ -273,7 +273,9 @@ export async function partnerMetrics(
   ]);
 
   const leads = leadStats?.total ?? 0;
-  const won = projectStats?.won ?? 0;
+  // Won means leads that reached اتفقنا; deals are counted separately so the
+  // ratio can never pass 100% when one lead carries more than one deal.
+  const won = leadStats?.won ?? 0;
   const lost = leadStats?.lost ?? 0;
   const fresh = leadStats?.fresh ?? 0;
 
@@ -287,7 +289,7 @@ export async function partnerMetrics(
     projectsOpen: projectStats?.open ?? 0,
     value: Number(projectStats?.value ?? 0),
     commission: Number(projectStats?.commission ?? 0),
-    conversion: ratio(won, leads),
+    conversion: Math.min(100, ratio(won, leads)),
     workRate: ratio(Math.max(0, leads - fresh), leads),
   };
 }
