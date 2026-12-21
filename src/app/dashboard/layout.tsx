@@ -75,7 +75,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <ThemeToggle current={theme} labels={themeLabels} />
           </div>
         </header>
-        <div className="content">{children}</div>
+        <main className="content">{children}</main>
       </div>
     </div>
   );

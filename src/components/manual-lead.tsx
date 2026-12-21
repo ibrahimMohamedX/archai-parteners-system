@@ -2,6 +2,7 @@
 
 import { Select } from '@/components/select';
 import { useActionState, useState, useEffect } from 'react';
+import { Modal } from './modal';
 import { useRouter } from 'next/navigation';
 import { Plus, X } from 'lucide-react';
 import { createManualLeadAction, type ManualLeadState } from '@/app/actions/leads';
@@ -59,7 +60,7 @@ export function ManualLead({ m, partners }: { m: Messages; partners: { id: strin
   }
 
   return (
-    <div className="panel" role="dialog" aria-modal="true" aria-label={m.dash.addLead} style={{ width: '100%' }}>
+    <Modal onClose={() => setOpen(false)} ariaLabel={m.dash.addLead} className="panel modal-panel">
       <div className="panel-head">
         <div>
           <h2>{m.dash.addLead}</h2>
@@ -136,6 +137,6 @@ export function ManualLead({ m, partners }: { m: Messages; partners: { id: strin
           {pending ? m.dash.creating : m.dash.addLeadSubmit}
         </button>
       </form>
-    </div>
+    </Modal>
   );
 }

@@ -6,6 +6,7 @@ import { Plus, QrCode, UserPlus, X } from 'lucide-react';
 import { createPartnerAction, type PartnerFormState } from '@/app/actions/partners';
 import { createAdminAction, type TeamFormState } from '@/app/actions/team';
 import type { Messages } from '@/lib/i18n';
+import { Modal } from './modal';
 import { CopyButton } from './copy-button';
 
 function useOrigin(initial: string) {
@@ -42,7 +43,7 @@ export function AddPartner({ m, siteUrl }: { m: Messages; siteUrl: string }) {
   }
 
   return (
-    <div className="panel" role="dialog" aria-modal="true" aria-label={m.dash.addPartner} style={{ width: '100%' }}>
+    <Modal onClose={() => setOpen(false)} ariaLabel={m.dash.addPartner} className="panel modal-panel">
       <div className="panel-head">
         <div>
           <h2>{m.dash.addPartner}</h2>
@@ -137,7 +138,7 @@ export function AddPartner({ m, siteUrl }: { m: Messages; siteUrl: string }) {
           </button>
         </form>
       )}
-    </div>
+    </Modal>
   );
 }
 
@@ -155,7 +156,7 @@ export function AddAdmin({ m }: { m: Messages }) {
   }
 
   return (
-    <div className="panel" style={{ width: '100%' }}>
+    <Modal onClose={() => setOpen(false)} ariaLabel={m.dash.addAdmin} className="panel modal-panel">
       <div className="panel-head">
         <h2>{m.dash.addAdmin}</h2>
         <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label={m.common.close}>
@@ -185,6 +186,6 @@ export function AddAdmin({ m }: { m: Messages }) {
           {pending ? m.dash.creating : m.dash.createAdmin}
         </button>
       </form>
-    </div>
+    </Modal>
   );
 }

@@ -9,11 +9,13 @@ import { useEffect, useRef, type ReactNode } from 'react';
 export function Modal({
   onClose,
   labelledBy,
+  ariaLabel,
   children,
   className,
 }: {
   onClose: () => void;
   labelledBy?: string;
+  ariaLabel?: string;
   children: ReactNode;
   className?: string;
 }) {
@@ -21,10 +23,6 @@ export function Modal({
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    const { body } = document;
-    const overflow = body.style.overflow;
-    body.style.overflow = 'hidden';
-
     const focusable = () =>
       Array.from(
         panel.current?.querySelectorAll<HTMLElement>(
@@ -57,7 +55,6 @@ export function Modal({
     document.addEventListener('keydown', onKey, true);
     return () => {
       document.removeEventListener('keydown', onKey, true);
-      body.style.overflow = overflow;
       previous?.focus();
     };
   }, [onClose]);
@@ -70,6 +67,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
+        aria-label={ariaLabel}
         onClick={(event) => event.stopPropagation()}
       >
         {children}

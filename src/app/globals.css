@@ -1060,3 +1060,28 @@ html[dir='rtl'] .hero h1 { line-height: 1.35; }
 }
 .lead-to-project .field { min-width: 140px; flex: 1 1 140px; }
 @media (max-width: 760px) { .lead-to-project .btn { width: 100%; } }
+
+/* Dialogs that used to render inline inside a page head. */
+.modal-panel { width: 100%; max-width: 760px; max-height: 88vh; overflow-y: auto; }
+
+/* The auth header's floating controls must wrap, not hang off the edge. */
+.auth-card > div:first-child { flex-wrap: wrap; row-gap: 8px; }
+.auth-card > div:first-child > div { flex-wrap: wrap; min-width: 0; gap: 6px; }
+@media (max-width: 420px) {
+  .auth-card { padding: 20px; }
+  .auth-card .seg button { min-width: 40px; padding-inline: 8px; }
+}
+
+/* Contrast tail: wizard numbers, gold label, badges, footer meta, mini buttons. */
+.why-num { color: var(--violet); font-weight: 700; }
+[data-theme='dark'] .why-num { color: #b9a6ff; }
+.lead-shell.lead-gold .eyebrow { color: #7a4c05; }
+[data-theme='dark'] .lead-shell.lead-gold .eyebrow { color: #f0c56b; }
+[data-theme='dark'] .lead-shell .choice-primary .pill,
+[data-theme='dark'] .lead-shell .badge-gold { color: #fff; background: #6b4ae8; }
+[data-theme='dark'] .pub-footer { color: #8b93a6; }
+.mini-btn { min-width: 34px; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* The hero card's final height is known; reserve it so the animation cannot push the text. */
+.lead-card { min-height: 150px; }
+@media (max-width: 760px) { .lead-card { min-height: 150px; } }

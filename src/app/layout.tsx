@@ -23,6 +23,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <link rel="preconnect" href="https://wa.me" />
         <link rel="stylesheet" href="/fonts/fonts.css" />
+        {/* The hero text reflows when Cairo swaps in; fetch the Arabic faces first. */}
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+          href="/fonts/SLXVc1nY6HkvangtZmpQdkhzfH5lkSscQyyS4J0.woff2"
+        />
         <meta name="theme-color" content={theme === 'dark' ? '#07080b' : '#f4f4f8'} />
       </head>
       <body>
