@@ -9,7 +9,7 @@ export default async function ApplyPage() {
   const { m } = await getMessages();
 
   return (
-    <div className="auth-wrap">
+    <div className="center-page">
       <div className="auth-card">
         <div className="auth-head">
           <Brand sub={m.brand.sub} />
