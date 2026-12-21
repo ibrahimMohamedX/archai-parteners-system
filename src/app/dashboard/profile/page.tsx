@@ -5,12 +5,15 @@ import { AdminProfileForm, ProfileDetailsForm, ProfilePasswordForm } from '@/com
 import { ensureAdminCode } from '@/lib/admin-codes';
 import { CopyButton } from '@/components/copy-button';
 import { siteOrigin } from '@/lib/origin';
+import { getSettings, partnerCommissionContext } from '@/lib/projects';
+import { rateForDeal } from '@/lib/commission';
+import { formatNumber } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const { m } = await getMessages();
+  const { locale, m } = await getMessages();
 
   const partner = user.partnerId
     ? await one<{
@@ -40,6 +43,10 @@ export default async function ProfilePage() {
   const adminCode = user.partnerId ? null : await ensureAdminCode(user.id, user.name);
   const siteUrl = adminCode ? await siteOrigin() : null;
 
+  // A partner should be able to see what they earn without opening a project.
+  const commission = user.partnerId ? rateForDeal(await partnerCommissionContext(user.partnerId)) : null;
+  const settings = user.partnerId ? await getSettings() : null;
+
   return (
     <>
       <div className="page-head">
@@ -48,6 +55,20 @@ export default async function ProfilePage() {
           <p>{m.profile.sub}</p>
         </div>
       </div>
+
+      {commission ? (
+        <section className="card" style={{ padding: 18, display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <div className="grow">
+            <b>{m.projects.currentRate}</b>
+            <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+              {commission.kind === 'inactive' && settings
+                ? m.projects.inactiveNote.replace('{n}', formatNumber(settings.inactivity_months, locale))
+                : m.projects.rateNote}
+            </p>
+          </div>
+          <strong dir="ltr" style={{ fontSize: 26 }}>{formatNumber(commission.rate, locale)}%</strong>
+        </section>
+      ) : null}
 
       {partner ? (
         <div className="partner-detail">

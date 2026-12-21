@@ -258,6 +258,15 @@ export async function createManualLeadAction(_prev: ManualLeadState, formData: F
   if (phone.replace(/\D/g, '').length > 15) return { error: m.lead.errPhoneLong };
   if (!chosen) return { error: m.dash.addLeadPickPartnerError };
 
+  // Two quick clicks on the save button must not make two leads.
+  const twin = await one<{ id: string }>(
+    `select id from leads
+      where phone = $1 and name = $2 and created_at > now() - interval '90 seconds'
+      order by created_at desc limit 1`,
+    [phone, name]
+  );
+  if (twin) return { ok: true };
+
   try {
     await q('insert into leads (partner_id, admin_id, name, phone, description, track) values ($1, $2, $3, $4, $5, $6)', [
       partnerId,

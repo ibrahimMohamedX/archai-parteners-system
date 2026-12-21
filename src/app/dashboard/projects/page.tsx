@@ -5,11 +5,14 @@ import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { DateField } from '@/components/date-field';
 import { listPartners } from '@/lib/queries';
+import { q } from '@/lib/db';
 import { countProjects, listProjects, partnerMetrics } from '@/lib/projects';
 import { AddProject } from '@/components/project-form';
 import { formatDate, formatNumber } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
+
+type OpenLead = { id: string; name: string; partner_id: string | null };
 
 export default async function ProjectsPage({
   searchParams,
@@ -28,11 +31,21 @@ export default async function ProjectsPage({
   const page = Math.max(1, Number(params.page || '1') || 1);
   const perPage = 25;
 
-  const [rows, total, metrics, partners] = await Promise.all([
+  const [rows, total, metrics, partners, openLeads] = await Promise.all([
     listProjects({ partnerId, status: params.status, search: params.q, from, to, limit: perPage, offset: (page - 1) * perPage }),
     countProjects({ partnerId, status: params.status, search: params.q, from, to }),
     partnerMetrics(partnerId, from, to),
     isAdmin ? listPartners() : Promise.resolve([]),
+    // A project is made from a lead; the picker offers the leads that have none yet.
+    isAdmin
+      ? q<OpenLead>(
+          `select l.id, l.name, l.partner_id
+             from leads l
+            where not exists (select 1 from projects p where p.lead_id = l.id)
+            order by l.created_at desc
+            limit 200`
+        )
+      : Promise.resolve([]),
   ]);
 
   const pages = Math.max(1, Math.ceil(total / perPage));
@@ -58,7 +71,13 @@ export default async function ProjectsPage({
           <h1>{m.projects.title}</h1>
           <p>{m.projects.subtitle}</p>
         </div>
-        {isAdmin ? <AddProject m={m} partners={partners.map((p) => ({ id: p.id, name: p.name }))} leads={[]} /> : null}
+        {isAdmin ? (
+          <AddProject
+            m={m}
+            partners={partners.map((p) => ({ id: p.id, name: p.name }))}
+            leads={openLeads.map((lead) => ({ id: lead.id, name: lead.name, partnerId: lead.partner_id }))}
+          />
+        ) : null}
       </div>
 
       <div className="stat-grid">

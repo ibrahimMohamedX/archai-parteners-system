@@ -7,6 +7,7 @@ import { leadById, projectsForLead } from '@/lib/projects';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { ConfirmButton } from '@/components/confirm-button';
 import { deleteLeadAction } from '@/app/actions/leads';
+import { createProjectFromLeadAction } from '@/app/actions/projects';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +44,25 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           </form>
         ) : null}
       </div>
+
+      {isAdmin ? (
+        <form action={createProjectFromLeadAction} className="lead-to-project">
+          <input type="hidden" name="lead_id" value={lead.id} />
+          <div className="field">
+            <label htmlFor="lp-value">{m.projects.value}</label>
+            <input id="lp-value" name="value" className="input" inputMode="decimal" dir="ltr" placeholder="0" />
+          </div>
+          <div className="field">
+            <label htmlFor="lp-status">{m.projects.status}</label>
+            <select id="lp-status" name="status" className="input" defaultValue="open">
+              <option value="open">{m.projects.statusOpen}</option>
+              <option value="won">{m.projects.statusWon}</option>
+              <option value="lost">{m.projects.statusLost}</option>
+            </select>
+          </div>
+          <button className="btn btn-primary">{m.projects.fromLead}</button>
+        </form>
+      ) : null}
 
       <div className="partner-detail">
         <section className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>

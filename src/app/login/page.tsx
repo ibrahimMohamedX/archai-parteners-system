@@ -11,7 +11,8 @@ import { countUsers } from '@/lib/queries';
 
 export const dynamic = 'force-dynamic';
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams?: Promise<{ expired?: string; reset?: string }> }) {
+  const flags = (await searchParams) || {};
   const user = await getSessionUser();
   if (user) redirect('/dashboard');
 
@@ -37,6 +38,8 @@ export default async function LoginPage() {
           <h1>{m.login.title}</h1>
           <p>{m.login.subtitle}</p>
         </div>
+        {flags.expired ? <div className="form-note" style={{ marginBottom: 12 }}>{m.login.sessionEnded}</div> : null}
+        {flags.reset ? <div className="form-note" style={{ marginBottom: 12 }}>{m.reset.done}</div> : null}
         <LoginForm m={m} />
         <div className="auth-foot">
           <Link className="link-quiet" href="/">

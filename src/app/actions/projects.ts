@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { one, q } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
@@ -60,6 +61,45 @@ export async function createProjectAction(_prev: ProjectState, formData: FormDat
 
   await refresh(created.id);
   return { ok: true, id: created.id };
+}
+
+/** Turns a lead into a project, so the deal carries the lead that produced it. */
+export async function createProjectFromLeadAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const leadId = String(formData.get('lead_id') || '');
+  if (!leadId) return;
+
+  const lead = await one<{ id: string; name: string; partner_id: string | null; admin_id: string | null }>(
+    'select id, name, partner_id, admin_id from leads where id = $1',
+    [leadId]
+  );
+  if (!lead) return;
+
+  // One project per lead: an existing one is opened rather than duplicated.
+  const existing = await one<{ id: string }>('select id from projects where lead_id = $1 order by created_at asc limit 1', [leadId]);
+  if (existing) redirect(`/dashboard/projects/${existing.id}`);
+
+  const status = ['open', 'won', 'lost'].includes(String(formData.get('status'))) ? String(formData.get('status')) : 'open';
+  const value = parseValue(formData.get('value'));
+  const created = await one<{ id: string }>(
+    `insert into projects (partner_id, admin_id, lead_id, title, value, status, closed_at)
+     values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+    [lead.partner_id, lead.admin_id, lead.id, lead.name, value, status, status === 'won' ? new Date().toISOString() : null]
+  );
+  if (!created) return;
+
+  if (status === 'won' && lead.partner_id) {
+    const context = await partnerCommissionContext(lead.partner_id, created.id);
+    const { rate } = rateForDeal(context);
+    await q('update projects set rate_applied = $1, commission_amount = $2 where id = $3', [
+      rate,
+      commissionAmount(value, rate),
+      created.id,
+    ]);
+  }
+
+  await refresh(created.id);
+  redirect(`/dashboard/projects/${created.id}`);
 }
 
 export async function updateProjectAction(_prev: ProjectState, formData: FormData): Promise<ProjectState> {

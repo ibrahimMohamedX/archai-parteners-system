@@ -1051,3 +1051,12 @@ html[dir='rtl'] .hero h1 { line-height: 1.35; }
   .top-actions { margin-inline-start: auto; }
   .user-chip b { font-size: 13px; }
 }
+
+/* Lead -> project, inline on the lead page. */
+.lead-to-project {
+  display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 16px;
+}
+.lead-to-project .field { min-width: 140px; flex: 1 1 140px; }
+@media (max-width: 760px) { .lead-to-project .btn { width: 100%; } }

@@ -11,9 +11,14 @@ import { isoDay } from '@/lib/format';
 import type { ProjectRow } from '@/lib/projects';
 
 type PartnerOption = { id: string; name: string };
+type LeadOption = { id: string; name: string; partnerId: string | null };
 
-export function AddProject({ m, partners, leads }: { m: Messages; partners: PartnerOption[]; leads: PartnerOption[] }) {
+export function AddProject({ m, partners, leads }: { m: Messages; partners: PartnerOption[]; leads: LeadOption[] }) {
   const [open, setOpen] = useState(false);
+  const [partner, setPartner] = useState('');
+  // Only that partner's leads (plus the admin's own) are offered, so the wrong
+  // lead cannot be attached to the wrong partner by accident.
+  const visibleLeads = partner ? leads.filter((lead) => lead.partnerId === partner || lead.partnerId === null) : leads;
   const [state, action, pending] = useActionState(createProjectAction, null as ProjectState);
   const router = useRouter();
   useEffect(() => {
@@ -54,7 +59,7 @@ export function AddProject({ m, partners, leads }: { m: Messages; partners: Part
           <form action={action} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="field">
               <label htmlFor="pr-partner">{m.projects.partner}</label>
-              <Select id="pr-partner" name="partner_id" required defaultValue="">
+              <Select id="pr-partner" name="partner_id" required defaultValue="" onChange={(event) => setPartner(event.target.value)}>
                 <option value="" disabled>
                   {m.projects.partner}
                 </option>
@@ -65,14 +70,14 @@ export function AddProject({ m, partners, leads }: { m: Messages; partners: Part
                 ))}
               </Select>
             </div>
-            {leads.length ? (
+            {visibleLeads.length ? (
               <div className="field">
                 <label htmlFor="pr-lead">
                   {m.projects.lead} <span className="optional">{m.common.optional}</span>
                 </label>
                 <Select id="pr-lead" name="lead_id" defaultValue="">
                   <option value="">{m.projects.noLead}</option>
-                  {leads.map((lead) => (
+                  {visibleLeads.map((lead) => (
                     <option key={lead.id} value={lead.id}>
                       {lead.name}
                     </option>
