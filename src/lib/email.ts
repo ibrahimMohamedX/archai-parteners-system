@@ -43,6 +43,9 @@ async function sendCode(input: {
     service_id: c.service,
     template_id: c.template,
     user_id: c.publicKey,
+    // Two sets of names on purpose: the app's own, and the names the template
+    // currently in EmailJS uses (email / passcode / time). Without the aliases the
+    // provider rejects the send with "The recipients address is empty".
     template_params: {
       to_email: input.to,
       to_name: input.name,
@@ -50,6 +53,9 @@ async function sendCode(input: {
       app_name: 'Archai Partners',
       expires_minutes: '15',
       purpose: input.purpose,
+      email: input.to,
+      passcode: input.code,
+      time: '15',
     },
   };
 

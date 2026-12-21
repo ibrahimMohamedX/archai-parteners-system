@@ -939,3 +939,13 @@ td[data-label] > .muted { white-space: nowrap; }
 @media (max-width: 560px) {
   .wiz-fork { grid-template-columns: 1fr; }
 }
+
+/* Touch targets: nothing a thumb must hit is smaller than 44px on a phone. */
+@media (max-width: 760px) {
+  .seg button { min-height: 44px; min-width: 44px; }
+  .back-link { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+  .icon-btn { min-height: 44px; min-width: 44px; }
+  .link-quiet { min-height: 44px; display: inline-flex; align-items: center; }
+  .toolbar select, .toolbar input { min-height: 44px; }
+}
+.wiz-counter { font-size: 11px; color: var(--muted); align-self: flex-end; margin-top: 4px; }

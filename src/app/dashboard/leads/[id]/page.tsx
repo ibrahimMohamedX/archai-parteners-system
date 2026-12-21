@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Trash2 } from 'lucide-react';
 import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { leadById, projectsForLead } from '@/lib/projects';
 import { formatDateTime, formatNumber } from '@/lib/format';
+import { ConfirmButton } from '@/components/confirm-button';
+import { deleteLeadAction } from '@/app/actions/leads';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +33,15 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <h1 style={{ marginTop: 10 }}>{lead.name}</h1>
           <p dir="ltr">{lead.phone}</p>
         </div>
+        {isAdmin ? (
+          <form action={deleteLeadAction}>
+            <input type="hidden" name="id" value={lead.id} />
+            <ConfirmButton className="btn btn-ghost btn-sm" message={m.lead.deleteConfirm} title={m.lead.delete}>
+              <Trash2 size={15} />
+              {m.lead.delete}
+            </ConfirmButton>
+          </form>
+        ) : null}
       </div>
 
       <div className="partner-detail">

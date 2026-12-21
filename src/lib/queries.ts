@@ -8,7 +8,7 @@ export type PartnerWithStats = Partner & {
   login_email: string | null;
 };
 
-export type Stats = { total: number; fresh: number; won: number; week: number; embedded: number; software: number };
+export type Stats = { total: number; fresh: number; won: number; week: number; embedded: number; software: number; working: number; deals: number };
 
 export async function getPartnerByCode(code: string): Promise<Partner | null> {
   return one<Partner>('select * from partners where lower(code) = lower($1) and active = true', [code]);
@@ -126,7 +126,7 @@ function leadFilters(options: {
   }
   if (options.search) {
     params.push(`%${options.search.trim()}%`);
-    where.push(`(l.name ilike $${params.length} or l.phone ilike $${params.length})`);
+    where.push(`(l.name ilike $${params.length} or l.phone ilike $${params.length} or l.description ilike $${params.length})`);
   }
 
   return { clause: where.length ? `where ${where.join(' and ')}` : '', params };
@@ -201,13 +201,14 @@ export async function getStats(partnerId?: string | null): Promise<Stats> {
   if (partnerId) params.push(partnerId);
 
   const [row, deals] = await Promise.all([
-    one<{ total: number; fresh: number; won: number; week: number; embedded: number; software: number }>(
+    one<{ total: number; fresh: number; won: number; week: number; embedded: number; software: number; working: number }>(
       `select count(*)::int as total,
               count(*) filter (where status = 'new')::int as fresh,
               count(*) filter (where status = 'won')::int as won,
               count(*) filter (where created_at > now() - interval '7 days')::int as week,
               count(*) filter (where track = 'embedded')::int as embedded,
-              count(*) filter (where track = 'software')::int as software
+              count(*) filter (where track = 'software')::int as software,
+              count(*) filter (where status in ('contacted','qualified'))::int as working
          from leads ${filter}`,
       params
     ),
@@ -217,9 +218,10 @@ export async function getStats(partnerId?: string | null): Promise<Stats> {
     ),
   ]);
 
-  const base = row ?? { total: 0, fresh: 0, won: 0, week: 0, embedded: 0, software: 0 };
-  // "Won" on the dashboard means closed deals, so every number on the screen agrees.
-  return { ...base, won: deals?.deals ?? 0 };
+  const base = row ?? { total: 0, fresh: 0, won: 0, week: 0, embedded: 0, software: 0, working: 0 };
+  // "Won" is leads that reached اتفقنا, so it can never be larger than the leads
+  // on the same screen; closed deals are reported separately.
+  return { ...base, deals: deals?.deals ?? 0 };
 }
 
 export async function topPartners(limit = 5): Promise<PartnerWithStats[]> {

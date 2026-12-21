@@ -88,6 +88,14 @@ export async function deletePartnerAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = String(formData.get('id') || '');
   if (!id) return;
+  // Deleting a partner cascades to their leads and deals, so it is refused while
+  // anything is attached. Pausing keeps the history and cuts off their link.
+  const attached = await one<{ leads: number; projects: number }>(
+    `select (select count(*)::int from leads where partner_id = $1) as leads,
+            (select count(*)::int from projects where partner_id = $1) as projects`,
+    [id]
+  );
+  if ((attached?.leads ?? 0) > 0 || (attached?.projects ?? 0) > 0) return;
   await q('delete from partners where id = $1', [id]);
   revalidatePath('/dashboard/partners');
   revalidatePath('/dashboard');

@@ -93,7 +93,9 @@ export function LeadTable({
                     </td>
                   ) : null}
                   <td data-label={m.dash.tableDesc} className="cell-wide">
-                    <div className="cell-desc">{lead.description || <span className="faint">{m.dash.noDescription}</span>}</div>
+                    <div className="cell-desc">
+                      {lead.description || <span className="faint">{m.lead.projectUnset}</span>}
+                    </div>
                   </td>
                   <td data-label={m.dash.tableDate}>
                     <span className="muted" style={{ fontSize: 13 }}>

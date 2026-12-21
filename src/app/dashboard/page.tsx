@@ -42,7 +42,8 @@ export default async function OverviewPage() {
     '{name}',
     (isAdmin ? user.name : partner?.name || user.name).split(' ')[0]
   );
-  const conversion = stats.total ? Math.round((stats.won / stats.total) * 100) : 0;
+  // Never over 100%: it is won leads over all leads.
+  const conversion = stats.total ? Math.min(100, Math.round((stats.won / stats.total) * 100)) : 0;
 
   return (
     <>

@@ -35,14 +35,21 @@ export default async function LeadsPage({
     isAdmin ? listPartners() : Promise.resolve([]),
     isAdmin
       ? q<import('@/lib/types').Lead>(
-          `select l.id, l.partner_id, l.admin_id, a.name as admin_name, l.name, l.phone, l.description, l.status, l.created_at
+          `select l.id, l.partner_id, l.admin_id, a.name as admin_name, l.name, l.phone, l.email,
+                  l.description, l.status, l.created_at, l.track
              from leads l join users a on a.id = l.admin_id
+            where 1 = 1
+             ${partnerFilter ? 'and l.partner_id = $1' : ''}
+             ${params.status && params.status !== 'all' ? `and l.status = '${['new', 'contacted', 'qualified', 'won', 'lost'].includes(String(params.status)) ? params.status : 'new'}'` : ''}
+             ${params.q ? `and (l.name ilike '%${String(params.q).replace(/'/g, "''")}%' or l.phone ilike '%${String(params.q).replace(/'/g, "''")}%' or l.description ilike '%${String(params.q).replace(/'/g, "''")}%')` : ''}
              ${track ? (track === 'none' ? "and (l.track is null or l.track = '')" : `and l.track = '${track === 'embedded' ? 'embedded' : 'software'}'`) : ''}
-            order by l.created_at desc limit 20`
+            order by l.created_at desc limit 20`,
+          partnerFilter ? [partnerFilter] : []
         )
       : Promise.resolve([]),
     getSettings(),
-    countLeadsByTrack({ partnerId, excludeAdmin: isAdmin }),
+    // Admin leads sit in their own section on this page, so the counts cover both.
+    countLeadsByTrack({ partnerId, excludeAdmin: false }),
   ]);
   const vipLabel = settings.vip_label[locale] || m.adminLead.vip;
   const pages = Math.max(1, Math.ceil(total / perPage));

@@ -1,18 +1,34 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { applyAsPartnerAction, type ApplyState } from '@/app/actions/applications';
 import type { Messages } from '@/lib/i18n';
 
 export function ApplyForm({ m }: { m: Messages }) {
   const [state, action, pending] = useActionState(applyAsPartnerAction, null as ApplyState);
+  const [localError, setLocalError] = useState<string | null>(null);
 
   if (state?.ok) {
     return <div className="form-ok">{m.apply.done}</div>;
   }
 
   return (
-    <form action={action} className="auth-form">
+    <form
+      action={action}
+      className="auth-form"
+      noValidate
+      onSubmit={(event) => {
+        const data = new FormData(event.currentTarget);
+        const name = String(data.get('name') || '').trim();
+        const phone = String(data.get('phone') || '').trim();
+        if (name.length < 2 || phone.replace(/\D/g, '').length < 8) {
+          event.preventDefault();
+          setLocalError(m.common.errRequired);
+          return;
+        }
+        setLocalError(null);
+      }}
+    >
       <div className="field">
         <label htmlFor="ap-name">{m.apply.name}</label>
         <input id="ap-name" name="name" className="input" required minLength={2} maxLength={80} />
@@ -49,6 +65,7 @@ export function ApplyForm({ m }: { m: Messages }) {
         </label>
         <textarea id="ap-note" name="note" className="textarea" rows={3} maxLength={500} />
       </div>
+      {localError ? <div className="form-error">{localError}</div> : null}
       {state?.error ? <div className="form-error">{state.error}</div> : null}
       <button className="btn btn-primary btn-full" disabled={pending}>
         {pending ? m.apply.submitting : m.apply.submit}

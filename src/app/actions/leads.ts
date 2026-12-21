@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { one, q } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth';
@@ -106,6 +107,20 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
 
 export type LeadStatusResult = { ok: boolean; error?: string } | void;
 
+/** Admin-only. A lead is a record of a client, so deleting one is deliberate. */
+export async function deleteLeadAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = String(formData.get('id') || '');
+  if (!id) return;
+  // Projects carry the money history; a lead with a deal is kept.
+  const deals = await one<{ count: number }>('select count(*)::int as count from projects where lead_id = $1', [id]);
+  if ((deals?.count ?? 0) > 0) return;
+  await q('delete from leads where id = $1', [id]);
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/leads');
+  redirect('/dashboard/leads');
+}
+
 export async function updateLeadStatusAction(formData: FormData): Promise<LeadStatusResult> {
   await requireAdmin();
   const { m } = await getMessages();
@@ -149,9 +164,13 @@ export async function updateLeadStatusAction(formData: FormData): Promise<LeadSt
     );
 
     if (!existing) {
+      // The unique index catches a second "won" that raced this one; take the
+      // project that won instead of failing the click.
       const created = await one<{ id: string }>(
         `insert into projects (partner_id, admin_id, lead_id, title, value, status, closed_at)
-         values ($1, $2, $3, $4, $5, 'won', now()) returning id`,
+         values ($1, $2, $3, $4, $5, 'won', now())
+         on conflict (lead_id) where lead_id is not null and status = 'won' do nothing
+         returning id`,
         [lead.partner_id, lead.admin_id, lead.id, lead.name, value]
       );
       if (created && lead.partner_id) {
@@ -204,17 +223,19 @@ export async function createManualLeadAction(_prev: ManualLeadState, formData: F
   const name = String(formData.get('name') || '').trim().slice(0, 80);
   const phone = normalizePhone(String(formData.get('phone') || ''));
   const description = String(formData.get('description') || '').trim().slice(0, 600);
+  const track = String(formData.get('track') || '').trim();
 
   if (name.length < 2) return { error: m.lead.errName };
   if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
   if (!partnerId) return { error: m.lead.errPartner };
 
   try {
-    await q('insert into leads (partner_id, name, phone, description) values ($1, $2, $3, $4)', [
+    await q('insert into leads (partner_id, name, phone, description, track) values ($1, $2, $3, $4, $5)', [
       partnerId,
       name,
       phone,
       description,
+      track === 'embedded' || track === 'software' ? track : null,
     ]);
   } catch {
     return { error: m.lead.errGeneric };
