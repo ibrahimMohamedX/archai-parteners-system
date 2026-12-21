@@ -128,4 +128,14 @@ create table if not exists partner_contact_changes (
 );
 
 create index if not exists partner_contact_changes_idx on partner_contact_changes (partner_id, created_at desc);
+
+-- ---------- partner education + admin profile ----------
+alter table partners add column if not exists faculty text;
+alter table partners add column if not exists university text;
+alter table partners add column if not exists password_change_allowed boolean not null default false;
+
+alter table users add column if not exists phone text;
+alter table users add column if not exists facebook text;
+alter table users add column if not exists faculty text;
+alter table users add column if not exists university text;
 `;

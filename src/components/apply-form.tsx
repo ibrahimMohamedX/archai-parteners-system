@@ -30,7 +30,6 @@ export function ApplyForm({ m }: { m: Messages }) {
       <div className="field">
         <label htmlFor="ap-facebook">{m.apply.facebook}</label>
         <input id="ap-facebook" name="facebook" className="input" dir="ltr" placeholder="https://facebook.com/..." />
-        <span className="form-note">{m.apply.facebookHint}</span>
       </div>
       <div className="field">
         <label htmlFor="ap-note">

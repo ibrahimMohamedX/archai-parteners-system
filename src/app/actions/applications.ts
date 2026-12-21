@@ -8,6 +8,7 @@ import { getMessages } from '@/lib/i18n-server';
 import { hashPassword } from '@/lib/auth';
 import { normalizePhone, tempPassword, uniqueCode } from '@/lib/codes';
 import { rateLimit } from '@/lib/rate-limit';
+import { findDuplicate } from '@/lib/dedupe';
 
 export type ApplyState = { ok?: boolean; error?: string } | null;
 export type DecideState = { ok?: boolean; error?: string; password?: string; loginEmail?: string; code?: string } | null;
@@ -32,11 +33,10 @@ export async function applyAsPartnerAction(_prev: ApplyState, formData: FormData
   const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
   if (!rateLimit(`apply:${ip}`, 5)) return { error: m.lead.errGeneric };
 
-  const existing = await one<{ id: string }>(
-    "select id from partner_applications where phone = $1 and status = 'pending' limit 1",
-    [phone]
-  );
-  if (existing) return { ok: true };
+  const duplicate = await findDuplicate({ email, phone, facebook });
+  if (duplicate === 'email') return { error: m.common.errEmailDup };
+  if (duplicate === 'phone') return { error: m.common.errPhoneDup };
+  if (duplicate === 'facebook') return { error: m.common.errFacebookDup };
 
   await q('insert into partner_applications (name, phone, email, facebook, note) values ($1, $2, $3, $4, $5)', [
     name,

@@ -72,8 +72,11 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   return { waUrl: whatsappLink(text), partnerName: partner.name, leadName: name };
 }
 
-export async function updateLeadStatusAction(formData: FormData): Promise<void> {
+export type LeadStatusResult = { ok: boolean; error?: string } | void;
+
+export async function updateLeadStatusAction(formData: FormData): Promise<LeadStatusResult> {
   await requireAdmin();
+  const { m } = await getMessages();
   const id = String(formData.get('id') || '');
   const status = String(formData.get('status') || '') as LeadStatus;
   const rawValue = String(formData.get('value') || '').trim();
@@ -85,10 +88,25 @@ export async function updateLeadStatusAction(formData: FormData): Promise<void> 
   );
   if (!lead) return;
 
-  // A lead that reached "اتفقنا" is a closed deal: it never goes back.
-  if (lead.status === 'won' && status !== 'won') return;
+  // One way only: a won deal may fall to lost, never back to an earlier stage.
+  if (lead.status === 'won' && status !== 'won' && status !== 'lost') {
+    return { ok: false, error: m.lead.wonLocked };
+  }
+
+  const wasWon = lead.status === 'won';
 
   await q('update leads set status = $1 where id = $2', [status, id]);
+
+  // A deal that fell through after being won: the project stops counting as won,
+  // so the totals, the partner's commission and the counters follow it down.
+  if (wasWon && status !== 'won') {
+    await q(
+      `update projects
+          set status = 'lost', closed_at = null, rate_applied = null, commission_amount = null
+        where lead_id = $1 and status = 'won'`,
+      [id]
+    );
+  }
 
   if (status === 'won') {
     const parsed = rawValue ? Number(rawValue.replace(/,/g, '')) : null;
@@ -119,12 +137,29 @@ export async function updateLeadStatusAction(formData: FormData): Promise<void> 
         existing.id,
       ]);
     }
+
+    if (existing) {
+      const project = await one<{ status: string; value: number | null }>(
+        'select status, value::float8 as value from projects where id = $1',
+        [existing.id]
+      );
+      if (project && project.status !== 'won') {
+        const context = await partnerCommissionContext(lead.partner_id, existing.id);
+        const { rate } = rateForDeal(context);
+        const projectValue = rawValue ? value : project.value;
+        await q(
+          "update projects set status = 'won', closed_at = now(), rate_applied = $1, commission_amount = $2 where id = $3",
+          [rate, commissionAmount(projectValue, rate), existing.id]
+        );
+      }
+    }
   }
 
   revalidatePath('/dashboard');
   revalidatePath('/dashboard/leads');
   revalidatePath('/dashboard/projects');
   if (id) revalidatePath(`/dashboard/leads/${id}`);
+  return { ok: true };
 }
 
 export type ManualLeadState = { ok?: boolean; error?: string } | null;

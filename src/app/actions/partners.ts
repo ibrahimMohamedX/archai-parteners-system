@@ -5,6 +5,7 @@ import { one, q } from '@/lib/db';
 import { hashPassword, requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { tempPassword, uniqueCode } from '@/lib/codes';
+import { findDuplicate } from '@/lib/dedupe';
 
 export type PartnerFormState = {
   ok?: boolean;
@@ -29,6 +30,10 @@ export async function createPartnerAction(
   if (name.length < 2) return { error: m.lead.errName };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: m.common.errEmail };
   if (email && passwordInput && passwordInput.length < 8) return { error: m.setup.passwordHint };
+
+  const duplicate = await findDuplicate({ email, phone });
+  if (duplicate === 'email') return { error: m.common.errEmailDup };
+  if (duplicate === 'phone') return { error: m.common.errPhoneDup };
 
   const code = await uniqueCode(name);
 
@@ -138,4 +143,14 @@ export async function resetPartnerPasswordAction(_prev: ResetState, formData: Fo
   revalidatePath('/dashboard/partners');
   revalidatePath(`/dashboard/partners/${id}`);
   return { ok: true, password };
+}
+
+/** The admin decides, per partner, whether that partner may change their own password. */
+export async function togglePartnerPasswordChangeAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = String(formData.get('id') || '');
+  if (!id) return;
+  await q('update partners set password_change_allowed = not password_change_allowed where id = $1', [id]);
+  revalidatePath(`/dashboard/partners/${id}`);
+  revalidatePath('/dashboard/profile');
 }

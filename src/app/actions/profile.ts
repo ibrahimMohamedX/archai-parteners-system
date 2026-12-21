@@ -18,6 +18,8 @@ export async function updatePartnerProfileAction(_prev: ProfileState, formData: 
 
   const email = String(formData.get('email') || '').trim().toLowerCase();
   const facebook = String(formData.get('facebook') || '').trim().slice(0, 200);
+  const faculty = String(formData.get('faculty') || '').trim().slice(0, 120);
+  const university = String(formData.get('university') || '').trim().slice(0, 120);
 
   if (email && !EMAIL_RE.test(email)) return { error: m.common.errEmail };
   if (facebook && !/^https?:\/\//i.test(facebook)) return { error: m.apply.errFacebook };
@@ -35,7 +37,13 @@ export async function updatePartnerProfileAction(_prev: ProfileState, formData: 
   const nextEmail = partner.email || email || null;
   const nextFacebook = partner.facebook || facebook || null;
 
-  await q('update partners set email = $1, facebook = $2 where id = $3', [nextEmail, nextFacebook, user.partnerId]);
+  await q('update partners set email = $1, facebook = $2, faculty = $3, university = $4 where id = $5', [
+    nextEmail,
+    nextFacebook,
+    faculty || null,
+    university || null,
+    user.partnerId,
+  ]);
   if (email && !partner.email) {
     await q('update users set email = $1 where id = $2', [email, user.id]);
   }
@@ -80,5 +88,32 @@ export async function changePasswordWithCodeAction(_prev: ProfileState, formData
 
   await consumeReset(check.id, password, user.id);
   await clearResets(user.id);
+  return { ok: true };
+}
+
+/** The admin's own profile: the same details a partner keeps, on the user row. */
+export async function updateAdminProfileAction(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
+  const user = await requireUser();
+  const { m } = await getMessages();
+  if (user.partnerId) return { error: m.common.error };
+
+  const name = String(formData.get('name') || '').trim().slice(0, 120);
+  const phone = String(formData.get('phone') || '').trim().slice(0, 40);
+  const facebook = String(formData.get('facebook') || '').trim().slice(0, 200);
+  const faculty = String(formData.get('faculty') || '').trim().slice(0, 120);
+  const university = String(formData.get('university') || '').trim().slice(0, 120);
+
+  if (name.length < 2) return { error: m.setup.title };
+  if (facebook && !/^https?:\/\//i.test(facebook)) return { error: m.apply.errFacebook };
+
+  await q('update users set name = $1, phone = $2, facebook = $3, faculty = $4, university = $5 where id = $6', [
+    name,
+    phone || null,
+    facebook || null,
+    faculty || null,
+    university || null,
+    user.id,
+  ]);
+  revalidatePath('/dashboard/profile');
   return { ok: true };
 }

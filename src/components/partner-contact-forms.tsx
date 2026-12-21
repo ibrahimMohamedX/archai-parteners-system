@@ -8,6 +8,7 @@ import {
   updateFacebookAction,
   type ContactState,
 } from '@/app/actions/partner-contact';
+import { togglePartnerPasswordChangeAction } from '@/app/actions/partners';
 import type { Messages } from '@/lib/i18n';
 
 export function PartnerContactCard({
@@ -15,12 +16,18 @@ export function PartnerContactCard({
   partnerId,
   email,
   facebook,
+  faculty,
+  university,
+  passwordAllowed,
   pendingEmail,
 }: {
   m: Messages;
   partnerId: string;
   email: string | null;
   facebook: string | null;
+  faculty: string | null;
+  university: string | null;
+  passwordAllowed: boolean;
   pendingEmail: string | null;
 }) {
   const [requestState, requestAction, requestPending] = useActionState(requestEmailChangeAction, null as ContactState);
@@ -83,6 +90,28 @@ export function PartnerContactCard({
         </form>
       )}
       {!waitingFor && requestState?.error ? <div className="form-error">{requestState.error}</div> : null}
+
+      <div className="created-row">
+        <span className="muted">{m.profile.faculty}</span>
+        <span>{faculty || m.partnerContact.none}</span>
+      </div>
+      <div className="created-row">
+        <span className="muted">{m.profile.university}</span>
+        <span>{university || m.partnerContact.none}</span>
+      </div>
+
+      <div className="created-row" style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+        <span className="muted">{m.partnerContact.passwordToggle}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <span className="form-note">{passwordAllowed ? m.partnerContact.passwordToggleOn : m.partnerContact.passwordToggleOff}</span>
+          <form action={togglePartnerPasswordChangeAction}>
+            <input type="hidden" name="id" value={partnerId} />
+            <button id="pw-toggle" className={`btn btn-sm ${passwordAllowed ? 'btn-ghost' : 'btn-primary'}`}>
+              {passwordAllowed ? m.dash.pause : m.dash.activate}
+            </button>
+          </form>
+        </span>
+      </div>
 
       <div className="created-row" style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
         <span className="muted">{m.partnerContact.facebook}</span>

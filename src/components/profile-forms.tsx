@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import {
   changePasswordWithCodeAction,
   requestProfilePasswordCodeAction,
+  updateAdminProfileAction,
   updatePartnerProfileAction,
   type ProfileState,
 } from '@/app/actions/profile';
@@ -13,10 +14,14 @@ export function ProfileDetailsForm({
   m,
   email,
   facebook,
+  faculty,
+  university,
 }: {
   m: Messages;
   email: string | null;
   facebook: string | null;
+  faculty?: string | null;
+  university?: string | null;
 }) {
   const [state, action, pending] = useActionState(updatePartnerProfileAction, null as ProfileState);
 
@@ -47,6 +52,16 @@ export function ProfileDetailsForm({
           disabled={Boolean(facebook)}
         />
         {facebook ? <span className="form-note">{m.profile.locked}</span> : <span className="form-note">{m.apply.facebookHint}</span>}
+      </div>
+      <div className="grid-2">
+        <div className="field">
+          <label htmlFor="pf-faculty">{m.profile.faculty}</label>
+          <input id="pf-faculty" name="faculty" className="input" defaultValue={faculty || ''} maxLength={120} />
+        </div>
+        <div className="field">
+          <label htmlFor="pf-university">{m.profile.university}</label>
+          <input id="pf-university" name="university" className="input" defaultValue={university || ''} maxLength={120} />
+        </div>
       </div>
       {state?.error ? <div className="form-error">{state.error}</div> : null}
       {state?.ok ? <div className="form-ok">{m.profile.saved}</div> : null}
@@ -96,5 +111,52 @@ export function ProfilePasswordForm({ m, hasEmail }: { m: Messages; hasEmail: bo
         </button>
       </form>
     </div>
+  );
+}
+
+export function AdminProfileForm({
+  m,
+  user,
+}: {
+  m: Messages;
+  user: { name: string; email: string; phone: string | null; facebook: string | null; faculty: string | null; university: string | null };
+}) {
+  const [state, action, pending] = useActionState(updateAdminProfileAction, null as ProfileState);
+
+  return (
+    <form action={action} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="field">
+        <label htmlFor="ad-name">{m.setup.name}</label>
+        <input id="ad-name" name="name" className="input" defaultValue={user.name} maxLength={120} required />
+      </div>
+      <div className="field">
+        <label htmlFor="ad-email">{m.profile.email}</label>
+        <input id="ad-email" className="input" dir="ltr" defaultValue={user.email} disabled />
+        <span className="form-note">{m.dash.loginEmail}</span>
+      </div>
+      <div className="field">
+        <label htmlFor="ad-phone">{m.apply.phone}</label>
+        <input id="ad-phone" name="phone" className="input" dir="ltr" defaultValue={user.phone || ''} maxLength={40} />
+      </div>
+      <div className="field">
+        <label htmlFor="ad-facebook">{m.profile.facebook}</label>
+        <input id="ad-facebook" name="facebook" className="input" dir="ltr" defaultValue={user.facebook || ''} placeholder="https://facebook.com/..." />
+      </div>
+      <div className="grid-2">
+        <div className="field">
+          <label htmlFor="ad-faculty">{m.profile.faculty}</label>
+          <input id="ad-faculty" name="faculty" className="input" defaultValue={user.faculty || ''} maxLength={120} />
+        </div>
+        <div className="field">
+          <label htmlFor="ad-university">{m.profile.university}</label>
+          <input id="ad-university" name="university" className="input" defaultValue={user.university || ''} maxLength={120} />
+        </div>
+      </div>
+      {state?.error ? <div className="form-error">{state.error}</div> : null}
+      {state?.ok ? <div className="form-ok">{m.profile.saved}</div> : null}
+      <button className="btn btn-primary btn-sm" disabled={pending} style={{ alignSelf: 'flex-start' }}>
+        {pending ? m.dash.saving : m.profile.save}
+      </button>
+    </form>
   );
 }

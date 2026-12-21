@@ -280,6 +280,9 @@ export default async function PartnerDetailPage({
           partnerId={partner.id}
           email={partner.email || null}
           facebook={partner.facebook || null}
+          faculty={(partner as { faculty?: string | null }).faculty || null}
+          university={(partner as { university?: string | null }).university || null}
+          passwordAllowed={Boolean((partner as { password_change_allowed?: boolean }).password_change_allowed)}
           pendingEmail={pendingChange?.new_email || null}
         />
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
 import { updateLeadStatusAction } from '@/app/actions/leads';
@@ -19,41 +19,62 @@ export function LeadStatusSelect({
   m: Messages;
 }) {
   const [wonOpen, setWonOpen] = useState(false);
+  const [current, setCurrent] = useState<LeadStatus>(status);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
   const router = useRouter();
 
-  // Once the status lands, the page shows it without a manual refresh.
+  // Follow the server's value when it lands, so the row and the control never disagree.
   useEffect(() => {
-    router.refresh();
-  }, [router, status]);
+    setCurrent(status);
+  }, [status]);
+
+  function save(next: LeadStatus, value?: string) {
+    const data = new FormData();
+    data.set('id', id);
+    data.set('status', next);
+    if (value !== undefined) data.set('value', value);
+    setCurrent(next);
+    setError(null);
+    start(async () => {
+      const result = await updateLeadStatusAction(data);
+      if (result && !result.ok) {
+        setError(result.error || null);
+        setCurrent(status);
+      }
+      router.refresh();
+    });
+  }
 
   return (
     <>
-      <form action={updateLeadStatusAction}>
-        <input type="hidden" name="id" value={id} />
-        <select
-          name="status"
-          defaultValue={status}
-          disabled={status === 'won'}
-          aria-label="status"
-          className={`status-select status-${status}`}
-          onChange={(event) => {
-            const value = event.target.value as LeadStatus;
-            if (value === 'won') {
-              event.target.value = status;
-              setWonOpen(true);
-              return;
-            }
-            event.currentTarget.form?.requestSubmit();
-            setTimeout(() => router.refresh(), 400);
-          }}
-        >
-          {LEAD_STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {labels[value]}
-            </option>
-          ))}
-        </select>
-      </form>
+      <select
+        name="status"
+        value={current}
+        aria-label="status"
+        disabled={pending}
+        className={`status-select status-${current}`}
+        onChange={(event) => {
+          const value = event.target.value as LeadStatus;
+          if (value === 'won') {
+            event.target.value = current;
+            setWonOpen(true);
+            return;
+          }
+          save(value);
+        }}
+      >
+        {LEAD_STATUSES.map((value) => (
+          <option key={value} value={value} disabled={current === 'won' && value !== 'won' && value !== 'lost'}>
+            {labels[value]}
+          </option>
+        ))}
+      </select>
+      {error ? (
+        <div className="form-error" style={{ marginTop: 6, fontSize: 12 }} role="alert">
+          {error}
+        </div>
+      ) : null}
 
       {wonOpen ? (
         <div className="modal-backdrop" onClick={() => setWonOpen(false)}>
@@ -64,7 +85,16 @@ export function LeadStatusSelect({
                 <X size={16} />
               </button>
             </div>
-            <form action={updateLeadStatusAction} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const value = String(new FormData(form).get('value') || '');
+                setWonOpen(false);
+                save('won', value);
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+            >
               <input type="hidden" name="id" value={id} />
               <input type="hidden" name="status" value="won" />
               <div className="field">

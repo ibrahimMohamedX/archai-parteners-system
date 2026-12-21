@@ -23,6 +23,9 @@ export async function requestResetAction(_prev: RequestState, formData: FormData
     [email]
   );
 
+  // Tell the truth: an address with no account gets a clear answer and no mail.
+  if (!user || !user.active) return { error: m.reset.errNoAccount };
+
   const canEmail = emailConfigured();
   if (user && user.active) {
     const code = await createResetRequest(user.id, false);

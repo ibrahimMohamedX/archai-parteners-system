@@ -1,7 +1,7 @@
 import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { one } from '@/lib/db';
-import { ProfileDetailsForm, ProfilePasswordForm } from '@/components/profile-forms';
+import { AdminProfileForm, ProfileDetailsForm, ProfilePasswordForm } from '@/components/profile-forms';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,13 +10,28 @@ export default async function ProfilePage() {
   const { m } = await getMessages();
 
   const partner = user.partnerId
-    ? await one<{ name: string; phone: string; email: string | null; facebook: string | null; code: string }>(
-        'select name, phone, email, facebook, code from partners where id = $1',
+    ? await one<{
+        name: string;
+        phone: string;
+        email: string | null;
+        facebook: string | null;
+        faculty: string | null;
+        university: string | null;
+        password_change_allowed: boolean;
+        code: string;
+      }>(
+        'select name, phone, email, facebook, faculty, university, password_change_allowed, code from partners where id = $1',
         [user.partnerId]
       )
     : null;
 
-  const accountEmail = await one<{ email: string }>('select email from users where id = $1', [user.id]);
+  const accountEmail = await one<{
+    email: string;
+    phone: string | null;
+    facebook: string | null;
+    faculty: string | null;
+    university: string | null;
+  }>('select email, phone, facebook, faculty, university from users where id = $1', [user.id]);
 
   return (
     <>
@@ -43,14 +58,48 @@ export default async function ProfilePage() {
               <span className="muted">{m.profile.myCode}</span>
               <code dir="ltr">{partner.code.toUpperCase()}</code>
             </div>
-            <ProfileDetailsForm m={m} email={partner.email} facebook={partner.facebook} />
+            <ProfileDetailsForm
+              m={m}
+              email={partner.email}
+              facebook={partner.facebook}
+              faculty={partner.faculty}
+              university={partner.university}
+            />
           </section>
-          <ProfilePasswordForm m={m} hasEmail={Boolean(partner.email || accountEmail?.email)} />
+          {partner.password_change_allowed ? (
+            <ProfilePasswordForm m={m} hasEmail={Boolean(partner.email || accountEmail?.email)} />
+          ) : (
+            <section className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <h2 style={{ fontSize: 16 }}>{m.profile.passwordTitle}</h2>
+              <p className="form-note">{m.profile.passwordLocked}</p>
+            </section>
+          )}
         </div>
       ) : (
-        <section className="card" style={{ padding: 20 }}>
-          <ProfilePasswordForm m={m} hasEmail={Boolean(accountEmail?.email)} />
-        </section>
+        <div className="partner-detail">
+          <section className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div>
+              <h2 style={{ fontSize: 17 }}>{m.profile.adminTitle}</h2>
+              <p className="form-note" style={{ marginTop: 6 }}>
+                {m.profile.adminSub}
+              </p>
+            </div>
+            <AdminProfileForm
+              m={m}
+              user={{
+                name: user.name,
+                email: accountEmail?.email || user.email,
+                phone: accountEmail?.phone || null,
+                facebook: accountEmail?.facebook || null,
+                faculty: accountEmail?.faculty || null,
+                university: accountEmail?.university || null,
+              }}
+            />
+          </section>
+          <section className="card" style={{ padding: 20 }}>
+            <ProfilePasswordForm m={m} hasEmail={Boolean(accountEmail?.email)} />
+          </section>
+        </div>
       )}
     </>
   );
