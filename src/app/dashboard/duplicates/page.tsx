@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 type Row = {
   id: string;
-  kind: 'partner' | 'application';
+  kind: 'partner' | 'application' | 'lead';
   name: string;
   phone: string | null;
   email: string | null;
@@ -40,12 +40,19 @@ export default async function DuplicatesPage() {
   await requireAdmin();
   const { locale, m } = await getMessages();
 
+  // Leads carry a phone only, so they join the phone groups and can sit next to a
+  // partner or an application that shares the number; they never form an email or
+  // Facebook group on their own.
   const rows = await q<Row>(
     `select id, 'partner'::text as kind, name, phone, email, facebook, created_at, active, null::text as status
        from partners
      union all
      select id, 'application'::text as kind, name, phone, email, facebook, created_at, null::boolean as active, status
-       from partner_applications`
+       from partner_applications
+     union all
+     select id, 'lead'::text as kind, name, phone, null::text as email, null::text as facebook, created_at,
+            null::boolean as active, status
+       from leads`
   );
 
   const byPhone = groupBy(rows, (row) => phoneKey(row.phone));
@@ -59,10 +66,24 @@ export default async function DuplicatesPage() {
     { title: m.dupes.facebook, groups: byFacebook, keyLabel: (g: Group) => g.key },
   ];
 
-  const kindLabel = (row: Row) => (row.kind === 'partner' ? m.dupes.partner : m.dupes.application);
+  const kindLabel = (row: Row) =>
+    row.kind === 'partner' ? m.dupes.partner : row.kind === 'application' ? m.dupes.application : m.dupes.lead;
   const statusLabel = (status: string) =>
-    status === 'pending' ? m.dupes.pending : status === 'approved' ? m.apply.approved : status === 'rejected' ? m.apply.rejected : status;
-  const href = (row: Row) => (row.kind === 'partner' ? `/dashboard/partners/${row.id}` : '/dashboard/applications');
+    status === 'pending'
+      ? m.dupes.pending
+      : status === 'approved'
+        ? m.apply.approved
+        : status === 'rejected'
+          ? m.apply.rejected
+          : status in m.status
+            ? m.status[status as keyof typeof m.status]
+            : status;
+  const href = (row: Row) =>
+    row.kind === 'partner'
+      ? `/dashboard/partners/${row.id}`
+      : row.kind === 'lead'
+        ? `/dashboard/leads/${row.id}`
+        : '/dashboard/applications';
 
   return (
     <>
@@ -101,7 +122,9 @@ export default async function DuplicatesPage() {
                       {group.rows.map((row) => (
                         <tr key={`${row.kind}-${row.id}`}>
                           <td style={{ width: 110 }}>
-                            <span className={`pill ${row.kind === 'partner' ? 'pill-violet' : 'pill-muted'}`}>{kindLabel(row)}</span>
+                            <span className={`pill ${row.kind === 'partner' ? 'pill-violet' : row.kind === 'lead' ? 'pill-green' : 'pill-muted'}`}>
+                            {kindLabel(row)}
+                          </span>
                           </td>
                           <td>
                             <Link href={href(row)}>{row.name}</Link>
@@ -110,7 +133,7 @@ export default async function DuplicatesPage() {
                                 {m.dupes.paused}
                               </span>
                             ) : null}
-                            {row.kind === 'application' && row.status ? (
+                            {(row.kind === 'application' || row.kind === 'lead') && row.status ? (
                               <span className="pill pill-muted" style={{ marginInlineStart: 6 }}>
                                 {statusLabel(row.status)}
                               </span>
