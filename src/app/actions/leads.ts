@@ -33,7 +33,9 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   const ideaType = String(formData.get('idea_type') || '').trim().slice(0, 80);
   const audience = String(formData.get('audience') || '').trim().slice(0, 80);
   const goals = String(formData.get('goals') || '').trim().slice(0, 400);
-  const referenceUrl = String(formData.get('reference_url') || '').trim().slice(0, 300);
+  const rawReference = String(formData.get('reference_url') || '').trim().slice(0, 300);
+  // Only real web links: a javascript: or data: URL would run in the admin's page.
+  const referenceUrl = /^https?:\/\//i.test(rawReference) ? rawReference : '';
   const shape = String(formData.get('shape') || '').trim().slice(0, 80);
   const budget = String(formData.get('budget') || '').trim().slice(0, 80);
   const track = String(formData.get('track') || '').trim().slice(0, 40);

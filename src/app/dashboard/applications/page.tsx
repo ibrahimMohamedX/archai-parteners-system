@@ -49,9 +49,15 @@ export default async function ApplicationsPage() {
                   {application.email ? ` · ${application.email}` : ''}
                 </small>
                 {application.facebook ? (
-                  <a className="link-quiet" href={application.facebook} target="_blank" rel="noopener noreferrer" dir="ltr">
-                    {application.facebook}
-                  </a>
+                  /^https?:\/\//i.test(application.facebook) ? (
+                    <a className="link-quiet" href={application.facebook} target="_blank" rel="noopener noreferrer" dir="ltr">
+                      {application.facebook}
+                    </a>
+                  ) : (
+                    <span className="link-quiet" dir="ltr">
+                      {application.facebook}
+                    </span>
+                  )
                 ) : null}
                 {application.note ? <p className="form-note">{application.note}</p> : null}
                 <span className="form-note">{formatDate(application.created_at, locale)}</span>

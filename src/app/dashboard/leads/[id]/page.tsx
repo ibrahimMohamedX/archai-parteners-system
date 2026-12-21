@@ -126,9 +126,13 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           {lead.reference_url ? (
             <div className="created-row">
               <span className="muted">{lead.track === 'embedded' ? m.wizard.embedded.referenceQ : m.wizard.software.referenceQ}</span>
-              <a dir="ltr" href={lead.reference_url} target="_blank" rel="noopener">
-                {lead.reference_url}
-              </a>
+              {/^https?:\/\//i.test(lead.reference_url) ? (
+                <a dir="ltr" href={lead.reference_url} target="_blank" rel="noopener">
+                  {lead.reference_url}
+                </a>
+              ) : (
+                <span dir="ltr">{lead.reference_url}</span>
+              )}
             </div>
           ) : null}
         </section>
