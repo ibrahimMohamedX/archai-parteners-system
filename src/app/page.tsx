@@ -52,6 +52,9 @@ export default async function HomePage() {
               <BadgeCheck size={16} />
               {m.landing.proof}
             </div>
+            <p className="hero-lead" style={{ fontSize: 13.5, opacity: 0.85, marginTop: 10 }}>
+              {m.landing.iotNote}
+            </p>
           </div>
 
           <div className="lead-visual" aria-hidden>

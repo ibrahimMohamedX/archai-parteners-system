@@ -28,6 +28,13 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   const name = String(formData.get('name') || '').trim().slice(0, 80);
   const phone = normalizePhone(String(formData.get('phone') || ''));
   const description = direct ? '' : String(formData.get('description') || '').trim().slice(0, 600);
+  const email = String(formData.get('email') || '').trim().toLowerCase().slice(0, 160);
+  const ideaType = String(formData.get('idea_type') || '').trim().slice(0, 80);
+  const audience = String(formData.get('audience') || '').trim().slice(0, 80);
+  const goals = String(formData.get('goals') || '').trim().slice(0, 400);
+  const referenceUrl = String(formData.get('reference_url') || '').trim().slice(0, 300);
+  const shape = String(formData.get('shape') || '').trim().slice(0, 80);
+  const budget = String(formData.get('budget') || '').trim().slice(0, 80);
 
   if (name.length < 2) return { error: m.lead.errName };
   if (phone.replace(/\D/g, '').length < 8) return { error: m.lead.errPhone };
@@ -50,13 +57,24 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   if (!partner && !admin) return { error: m.lead.errPartner };
 
   try {
-    await q('insert into leads (partner_id, admin_id, name, phone, description) values ($1, $2, $3, $4, $5)', [
-      partner ? partner.id : null,
-      admin ? admin.id : null,
-      name,
-      phone,
-      description,
-    ]);
+    await q(
+      `insert into leads (partner_id, admin_id, name, phone, description, email, idea_type, audience, goals, reference_url, shape, budget)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      [
+        partner ? partner.id : null,
+        admin ? admin.id : null,
+        name,
+        phone,
+        description,
+        email || null,
+        ideaType || null,
+        audience || null,
+        goals || null,
+        referenceUrl || null,
+        shape || null,
+        budget || null,
+      ]
+    );
   } catch {
     return { error: m.lead.errGeneric };
   }
