@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { one, q } from '@/lib/db';
-import { hashPassword, requireAdmin } from '@/lib/auth';
+import { bumpSessionVersion, hashPassword, requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { tempPassword, uniqueCode } from '@/lib/codes';
 import { findDuplicate } from '@/lib/dedupe';
@@ -155,6 +155,8 @@ export async function resetPartnerPasswordAction(_prev: ResetState, formData: Fo
     id,
   ]);
   if (!updated) return { error: m.common.error };
+  // A new password must also kill every session the old one opened.
+  await bumpSessionVersion(updated.id);
 
   revalidatePath('/dashboard/partners');
   revalidatePath(`/dashboard/partners/${id}`);

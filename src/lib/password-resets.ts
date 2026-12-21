@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { one, q } from './db';
-import { hashPassword } from './auth';
+import { bumpSessionVersion, hashPassword } from './auth';
 
 const CODE_TTL_MINUTES = 15;
 const MAX_ATTEMPTS = 5;
@@ -66,6 +66,8 @@ export async function checkResetCode(userId: string, code: string): Promise<Rese
 export async function consumeReset(id: string, newPassword: string, userId: string): Promise<void> {
   await q('update users set password_hash = $1 where id = $2', [hashPassword(newPassword), userId]);
   await q('update password_resets set consumed_at = now() where id = $1', [id]);
+  // One place for every code-based change: a new password retires old sessions.
+  await bumpSessionVersion(userId);
 }
 
 export type PendingReset = {

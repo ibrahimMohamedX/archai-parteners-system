@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { one, q } from '@/lib/db';
-import { requireUser } from '@/lib/auth';
+import { createSession, requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { emailConfigured, sendPasswordResetCode } from '@/lib/email';
 import { checkResetCode, clearResets, consumeReset, createResetRequest, normalizeCode } from '@/lib/password-resets';
@@ -97,6 +97,8 @@ export async function changePasswordWithCodeAction(_prev: ProfileState, formData
 
   await consumeReset(check.id, password, user.id);
   await clearResets(user.id);
+  // Their own cookie was just retired; hand them a fresh one so they stay signed in.
+  await createSession(user.id);
   return { ok: true };
 }
 

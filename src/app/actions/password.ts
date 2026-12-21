@@ -3,7 +3,6 @@
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { one, q } from '@/lib/db';
-import { bumpSessionVersion } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { emailConfigured, sendPasswordResetCode } from '@/lib/email';
 import { checkResetCode, consumeReset, createResetRequest, normalizeCode } from '@/lib/password-resets';
@@ -87,7 +86,5 @@ export async function resetPasswordAction(_prev: ResetState, formData: FormData)
   }
 
   await consumeReset(check.id, password, user.id);
-  // A new password retires every cookie issued under the old one.
-  await bumpSessionVersion(user.id);
   redirect('/login?reset=1');
 }

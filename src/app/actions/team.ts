@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { one, q } from '@/lib/db';
-import { hashPassword, requireAdmin } from '@/lib/auth';
+import { bumpSessionVersion, hashPassword, requireAdmin } from '@/lib/auth';
 import { countAdmins } from '@/lib/queries';
 import { tempPassword } from '@/lib/codes';
 import { clearResets } from '@/lib/password-resets';
@@ -83,6 +83,7 @@ export async function resetAdminPasswordAction(_prev: AdminResetState, formData:
     [hashPassword(password), id]
   );
   if (!updated) return { error: m.common.error };
+  await bumpSessionVersion(updated.id);
 
   revalidatePath('/dashboard/team');
   return { ok: true, password };
@@ -101,6 +102,8 @@ export async function fulfilResetRequestAction(
     userId,
   ]);
   if (!updated) return { error: 'missing' };
+  // Fulfilling a reset request is a password change: retire the old sessions too.
+  await bumpSessionVersion(userId);
   await clearResets(userId);
   // No revalidate here: it would remount the row and hide the password we just minted.
   return { ok: true, password };

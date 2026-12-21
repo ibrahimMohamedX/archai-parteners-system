@@ -45,7 +45,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   return new Response(new Uint8Array(png), {
     headers: {
       'content-type': 'image/png',
-      'cache-control': 'public, max-age=86400, stale-while-revalidate=604800',
+      // Never cache: a retired code must 404 the moment it is rotated out.
+      'cache-control': 'private, no-store, max-age=0',
     },
   });
 }
