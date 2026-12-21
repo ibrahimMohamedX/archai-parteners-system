@@ -5,28 +5,34 @@ import { ArrowLeft, ArrowRight, MessageCircle, PenLine, Sparkles } from 'lucide-
 import type { Locale, Messages } from '@/lib/i18n';
 import { initials } from '@/lib/format';
 import { LeadForm } from './lead-form';
+import { IdeaWizard } from './idea-wizard';
 
 export function LeadPage({
   code,
   partnerName,
   m,
   locale,
+  adminName,
 }: {
   code: string;
   partnerName: string;
   m: Messages;
   locale: Locale;
+  /** Set when the link belongs to an admin: the page turns gold for that client. */
+  adminName?: string | null;
 }) {
+  const gold = Boolean(adminName);
   const [mode, setMode] = useState<'choose' | 'explain' | 'direct'>('choose');
   const Back = locale === 'ar' ? ArrowRight : ArrowLeft;
 
   return (
-    <div className="lead-shell">
+    <div className={`lead-shell${gold ? ' lead-gold' : ''}`}>
       <div className="lead-hero">
         <span className="referrer">
           <span className="avatar">{initials(partnerName)}</span>
-          <span className="muted">{m.lead.referrer}</span>
+          <span className="muted">{gold ? m.adminLead.via : m.lead.referrer}</span>
           <b>{partnerName}</b>
+          {gold ? <span className="gold-tag">{m.adminLead.vip}</span> : null}
         </span>
         <span className="eyebrow">{m.leadPage.kicker}</span>
         <h1>{m.leadPage.title}</h1>
@@ -91,11 +97,17 @@ export function LeadPage({
             <Back size={14} />
             {m.leadPage.back}
           </button>
-          <div className="auth-head">
-            <h2 style={{ fontSize: 22 }}>{mode === 'direct' ? m.leadPage.directTitle : m.leadPage.formTitle}</h2>
-            <p>{mode === 'direct' ? m.leadPage.directSub : m.leadPage.formSub}</p>
-          </div>
-          <LeadForm code={code} partnerName={partnerName} m={m} locale={locale} mode={mode} />
+          {mode === 'direct' ? (
+            <div className="auth-head">
+              <h2 style={{ fontSize: 22 }}>{m.leadPage.directTitle}</h2>
+              <p>{m.leadPage.directSub}</p>
+            </div>
+          ) : null}
+          {mode === 'explain' ? (
+            <IdeaWizard code={code} partnerName={partnerName} m={m} locale={locale} />
+          ) : (
+            <LeadForm code={code} partnerName={partnerName} m={m} locale={locale} mode={mode} />
+          )}
         </div>
       )}
     </div>
