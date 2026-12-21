@@ -30,9 +30,12 @@ export async function requestResetAction(_prev: RequestState, formData: FormData
   const bag = await headers();
   const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
   // Counters live in the database: serverless instances do not share memory.
-  const perEmail = await hit(`reset:${email}`, 5, 900, 900);
+  const perEmail = await hit(`reset:${email}`, 10, 900, 0);
   const perIp = await hit(`reset-ip:${ip}`, 20, 900, 0);
   if (!perEmail.allowed || !perIp.allowed) return { error: m.reset.errRate };
+  // A mailbox gets at most three recovery emails an hour. Past that the form still
+  // says the same neutral thing, but nothing is created and nothing is sent.
+  const maySend = await hit(`reset-send:${email}`, 3, 3600, 0);
 
   const user = await one<{ id: string; name: string; active: boolean }>(
     'select id, name, active from users where lower(email) = $1',
@@ -40,7 +43,7 @@ export async function requestResetAction(_prev: RequestState, formData: FormData
   );
 
   const canEmail = emailConfigured();
-  if (user && user.active) {
+  if (user && user.active && maySend.allowed) {
     const code = await createResetRequest(user.id, false);
     if (canEmail) {
       const sent = await sendPasswordResetCode({ to: email, name: user.name, code });
