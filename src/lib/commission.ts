@@ -8,6 +8,8 @@ export type CommissionSettings = {
   currency: string;
   inactivity_months: number;
   message_templates: { ar: string; en: string };
+  admin_message_templates: { ar: string; en: string };
+  vip_label: { ar: string; en: string };
 };
 
 export const DEFAULT_PLANS: Plan[] = [
@@ -24,6 +26,8 @@ export const DEFAULT_SETTINGS: CommissionSettings = {
   currency: 'EGP',
   inactivity_months: 2,
   message_templates: { ar: '', en: '' },
+  admin_message_templates: { ar: '', en: '' },
+  vip_label: { ar: '', en: '' },
 };
 
 export type ClosedDeal = { value: number | null; closed_at?: string | null };
@@ -93,6 +97,14 @@ export function normalizeSettings(settings: CommissionSettings): CommissionSetti
     message_templates: {
       ar: String(settings.message_templates?.ar ?? ''),
       en: String(settings.message_templates?.en ?? ''),
+    },
+    admin_message_templates: {
+      ar: String(settings.admin_message_templates?.ar ?? ''),
+      en: String(settings.admin_message_templates?.en ?? ''),
+    },
+    vip_label: {
+      ar: String(settings.vip_label?.ar ?? ''),
+      en: String(settings.vip_label?.en ?? ''),
     },
   };
 }

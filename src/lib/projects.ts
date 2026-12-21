@@ -1,5 +1,5 @@
 import { one, q } from './db';
-import { DEFAULT_TEMPLATES, type MessageTemplates } from './whatsapp';
+import { DEFAULT_ADMIN_TEMPLATES, DEFAULT_TEMPLATES, DEFAULT_VIP_LABEL, type MessageTemplates } from './whatsapp';
 import {
   DEFAULT_PLANS,
   DEFAULT_SETTINGS,
@@ -50,6 +50,10 @@ type SettingsDbRow = {
   inactivity_months: number | null;
   message_template_ar: string | null;
   message_template_en: string | null;
+  admin_message_template_ar: string | null;
+  admin_message_template_en: string | null;
+  vip_label_ar: string | null;
+  vip_label_en: string | null;
 };
 
 export async function getSettings(): Promise<CommissionSettings> {
@@ -70,6 +74,14 @@ export async function getSettings(): Promise<CommissionSettings> {
     message_templates: {
       ar: row.message_template_ar || DEFAULT_TEMPLATES.ar,
       en: row.message_template_en || DEFAULT_TEMPLATES.en,
+    },
+    admin_message_templates: {
+      ar: row.admin_message_template_ar || DEFAULT_ADMIN_TEMPLATES.ar,
+      en: row.admin_message_template_en || DEFAULT_ADMIN_TEMPLATES.en,
+    },
+    vip_label: {
+      ar: row.vip_label_ar || DEFAULT_VIP_LABEL.ar,
+      en: row.vip_label_en || DEFAULT_VIP_LABEL.en,
     },
   });
 }
@@ -315,6 +327,8 @@ export async function updateSettings(input: CommissionSettings): Promise<void> {
   await q(
     `update settings set welcome_deals = $1, welcome_rate = $2, base_rate = $3, plans = $4::jsonb,
             currency = $5, inactivity_months = $6, message_template_ar = $7, message_template_en = $8,
+            admin_message_template_ar = $9, admin_message_template_en = $10,
+            vip_label_ar = $11, vip_label_en = $12,
             updated_at = now()
       where id = 1`,
     [
@@ -326,6 +340,10 @@ export async function updateSettings(input: CommissionSettings): Promise<void> {
       settings.inactivity_months,
       settings.message_templates.ar,
       settings.message_templates.en,
+      settings.admin_message_templates.ar,
+      settings.admin_message_templates.en,
+      settings.vip_label.ar,
+      settings.vip_label.en,
     ]
   );
 }

@@ -6,7 +6,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { saveSettingsAction, type SettingsState } from '@/app/actions/projects';
 import type { Messages } from '@/lib/i18n';
 import type { CommissionSettings, Plan } from '@/lib/commission';
-import { DEFAULT_TEMPLATES, TEMPLATE_VARS } from '@/lib/whatsapp';
+import { DEFAULT_ADMIN_TEMPLATES, DEFAULT_TEMPLATES, DEFAULT_VIP_LABEL, TEMPLATE_VARS } from '@/lib/whatsapp';
 
 const VAR_LABEL: Record<string, string> = {
   partner: 'varPartner',
@@ -29,6 +29,14 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
   const [templates, setTemplates] = useState({
     ar: settings.message_templates?.ar || DEFAULT_TEMPLATES.ar,
     en: settings.message_templates?.en || DEFAULT_TEMPLATES.en,
+  });
+  const [adminTemplates, setAdminTemplates] = useState({
+    ar: settings.admin_message_templates?.ar || DEFAULT_ADMIN_TEMPLATES.ar,
+    en: settings.admin_message_templates?.en || DEFAULT_ADMIN_TEMPLATES.en,
+  });
+  const [vip, setVip] = useState({
+    ar: settings.vip_label?.ar || DEFAULT_VIP_LABEL.ar,
+    en: settings.vip_label?.en || DEFAULT_VIP_LABEL.en,
   });
   const [activeLang, setActiveLang] = useState<'ar' | 'en'>('ar');
   const arRef = useRef<HTMLTextAreaElement | null>(null);
@@ -82,6 +90,8 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
       <input type="hidden" name="plans" value={JSON.stringify(plans)} />
       <input type="hidden" name="message_template_ar" value={templates.ar} />
       <input type="hidden" name="message_template_en" value={templates.en} />
+      <input type="hidden" name="admin_message_template_ar" value={adminTemplates.ar} />
+      <input type="hidden" name="admin_message_template_en" value={adminTemplates.en} />
 
       <div className="grid-2">
         <div className="field">
@@ -188,7 +198,7 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
         <label>{m.projects.templateTitle}</label>
         <span className="form-note" style={{ marginTop: -4 }}>{m.projects.templateSub}</span>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-          {TEMPLATE_VARS.map((token) => (
+          {TEMPLATE_VARS.filter((token) => token !== 'admin').map((token) => (
             <button
               key={token}
               type="button"
@@ -241,6 +251,88 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
         >
           {m.projects.templateReset}
         </button>
+      </div>
+
+      <div className="field">
+        <label>{m.adminLead.templateTitle}</label>
+        <span className="form-note" style={{ marginTop: -4 }}>{m.adminLead.templateSub}</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          {(['admin', 'code', 'leadName', 'leadPhone', 'project', 'directLine'] as const).map((token) => (
+            <button
+              key={token}
+              type="button"
+              className="pill pill-muted"
+              style={{ cursor: 'pointer', border: '1px dashed var(--border)' }}
+              onClick={() => setAdminTemplates((prev) => ({ ...prev, ar: `${prev.ar}{${token}}`, en: `${prev.en}{${token}}` }))}
+              title={`{${token}}`}
+            >
+              {`{${token}}`}
+            </button>
+          ))}
+        </div>
+        <div className="grid-2" style={{ marginTop: 10 }}>
+          <div className="field">
+            <label htmlFor="atpl-ar">{m.projects.templateArLabel}</label>
+            <textarea
+              id="atpl-ar"
+              className="textarea"
+              rows={5}
+              dir="rtl"
+              value={adminTemplates.ar}
+              onChange={(event) => setAdminTemplates((prev) => ({ ...prev, ar: event.target.value }))}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="atpl-en">{m.projects.templateEnLabel}</label>
+            <textarea
+              id="atpl-en"
+              className="textarea"
+              rows={5}
+              dir="ltr"
+              value={adminTemplates.en}
+              onChange={(event) => setAdminTemplates((prev) => ({ ...prev, en: event.target.value }))}
+            />
+          </div>
+        </div>
+        <div className="created-box" style={{ whiteSpace: 'pre-wrap', direction: 'rtl', marginTop: 8 }}>
+          <b style={{ display: 'block', marginBottom: 6 }}>{m.projects.templatePreview}</b>
+          {adminTemplates.ar
+            .replace(/\{admin\}/g, 'إبراهيم محمد')
+            .replace(/\{code\}/g, 'IBRAHIM-EPTQ')
+            .replace(/\{leadName\}/g, 'محمد أحمد')
+            .replace(/\{leadPhone\}/g, '01055556666')
+            .replace(/\{project\}/g, 'محتاج متجر إلكتروني')}
+        </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="vip-ar">{m.adminLead.vipTitle}</label>
+        <span className="form-note" style={{ marginTop: -4 }}>{m.adminLead.vipHint}</span>
+        <div className="grid-2" style={{ marginTop: 8 }}>
+          <div className="field">
+            <label htmlFor="vip-ar">{m.projects.templateArLabel}</label>
+            <input
+              id="vip-ar"
+              name="vip_label_ar"
+              className="input"
+              maxLength={24}
+              value={vip.ar}
+              onChange={(event) => setVip((prev) => ({ ...prev, ar: event.target.value }))}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="vip-en">{m.projects.templateEnLabel}</label>
+            <input
+              id="vip-en"
+              name="vip_label_en"
+              className="input"
+              maxLength={24}
+              dir="ltr"
+              value={vip.en}
+              onChange={(event) => setVip((prev) => ({ ...prev, en: event.target.value }))}
+            />
+          </div>
+        </div>
       </div>
 
       {state?.error ? <div className="form-error">{state.error}</div> : null}

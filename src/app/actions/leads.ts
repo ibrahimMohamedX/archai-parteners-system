@@ -66,6 +66,9 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   const text = buildLeadMessage({
     locale,
     templates: settings.message_templates,
+    admin: Boolean(admin),
+    adminTemplates: settings.admin_message_templates,
+    adminName: admin ? admin.name : null,
     partnerName: owner.name,
     partnerPhone: owner.phone || '',
     code: owner.code,

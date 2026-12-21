@@ -13,6 +13,7 @@ export const TEMPLATE_VARS = [
   'leadPhone',
   'project',
   'directLine',
+  'admin',
 ] as const;
 
 export type TemplateVar = (typeof TEMPLATE_VARS)[number];
@@ -33,6 +34,29 @@ export const DEFAULT_TEMPLATES: Record<Locale, string> = {
     'Project: {project}',
   ].join('\n'),
 };
+
+/** A lead that arrived through an admin gets its own wording, saying who sent it. */
+export const DEFAULT_ADMIN_TEMPLATES: Record<Locale, string> = {
+  ar: [
+    'مرحباً أراكي',
+    'العميل ده جاي عن طريق الأدمن: {admin} — كود {code}',
+    'عميل مميز عندنا، يا ريت نستقبله بسرعة.',
+    'الاسم: {leadName}',
+    'الموبايل: {leadPhone}',
+    'المشروع: {project}',
+  ].join('\n'),
+  en: [
+    'Hello Archai',
+    'This client came through the admin: {admin} — code {code}',
+    'A distinguished client for us, please pick it up quickly.',
+    'Name: {leadName}',
+    'Phone: {leadPhone}',
+    'Project: {project}',
+  ].join('\n'),
+};
+
+/** The badge shown on an admin-origin lead; the admin can change it in settings. */
+export const DEFAULT_VIP_LABEL: Record<Locale, string> = { ar: 'مميز', en: 'Featured' };
 
 export type MessageTemplates = Record<Locale, string>;
 
@@ -61,6 +85,10 @@ export function renderTemplate(template: string, values: Partial<Record<Template
 type LeadMessage = {
   locale: Locale;
   templates?: Partial<MessageTemplates> | null;
+  /** Set when the lead arrived through an admin's link rather than a partner's. */
+  admin?: boolean;
+  adminTemplates?: Partial<MessageTemplates> | null;
+  adminName?: string | null;
   partnerName: string;
   partnerPhone?: string | null;
   code: string;
@@ -72,7 +100,10 @@ type LeadMessage = {
 
 export function buildLeadMessage(input: LeadMessage): string {
   const { locale, templates, partnerName, partnerPhone, code, leadName, phone, description, direct } = input;
-  const template = templates?.[locale] || DEFAULT_TEMPLATES[locale];
+  const admin = Boolean(input.admin);
+  const template = admin
+    ? input.adminTemplates?.[locale] || DEFAULT_ADMIN_TEMPLATES[locale]
+    : templates?.[locale] || DEFAULT_TEMPLATES[locale];
   const project = description.trim();
 
   const values: Partial<Record<TemplateVar, string>> = {
@@ -83,6 +114,7 @@ export function buildLeadMessage(input: LeadMessage): string {
     leadPhone: phone,
     project: project || (locale === 'en' ? 'not specified' : 'مش محدد'),
     directLine: locale === 'en' ? 'I would like to talk now.' : 'عايز أتكلم على طول.',
+    admin: input.adminName || partnerName,
   };
 
   const text = renderTemplate(template, values);

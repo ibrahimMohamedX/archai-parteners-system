@@ -2,6 +2,8 @@ import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import Link from 'next/link';
 import { countLeads, listLeads, listPartners } from '@/lib/queries';
+import { q } from '@/lib/db';
+import { getSettings } from '@/lib/projects';
 import { LeadTable } from '@/components/lead-table';
 import { LeadFilters } from '@/components/filters';
 import { ManualLead } from '@/components/manual-lead';
@@ -25,11 +27,20 @@ export default async function LeadsPage({
   const perPage = 25;
   const filters = { partnerId, status: params.status, search: params.q };
 
-  const [leads, total, partners] = await Promise.all([
+  const [leads, total, partners, adminLeads, settings] = await Promise.all([
     listLeads({ ...filters, limit: perPage, offset: (page - 1) * perPage }),
     countLeads(filters),
     isAdmin ? listPartners() : Promise.resolve([]),
+    isAdmin
+      ? q<import('@/lib/types').Lead>(
+          `select l.id, l.partner_id, l.admin_id, a.name as admin_name, l.name, l.phone, l.description, l.status, l.created_at
+             from leads l join users a on a.id = l.admin_id
+            order by l.created_at desc limit 20`
+        )
+      : Promise.resolve([]),
+    getSettings(),
   ]);
+  const vipLabel = settings.vip_label[locale] || m.adminLead.vip;
   const pages = Math.max(1, Math.ceil(total / perPage));
   const query = (nextPage: number) => {
     const next = new URLSearchParams();
@@ -61,7 +72,23 @@ export default async function LeadsPage({
         />
       ) : null}
 
-      <LeadTable leads={leads} locale={locale} m={m} isAdmin={isAdmin} />
+      {isAdmin ? (
+        <section style={{ marginBottom: 22 }}>
+          <h2 style={{ fontSize: 15, margin: '0 0 4px' }}>{m.adminLead.title}</h2>
+          <p style={{ color: 'var(--muted)', margin: '0 0 10px', fontSize: 13 }}>{m.adminLead.sub}</p>
+          {adminLeads.length ? (
+            <LeadTable leads={adminLeads} locale={locale} m={m} isAdmin={isAdmin} vipLabel={vipLabel} />
+          ) : (
+            <div className="table-card">
+              <div className="empty">
+                <b>{m.adminLead.empty}</b>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      <LeadTable leads={leads} locale={locale} m={m} isAdmin={isAdmin} vipLabel={vipLabel} />
 
       <div className="pager">
         {page > 1 ? (

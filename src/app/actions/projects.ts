@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { commissionAmount, rateForDeal, type Plan } from '@/lib/commission';
 import { getProject, partnerCommissionContext, updateSettings } from '@/lib/projects';
-import { DEFAULT_TEMPLATES } from '@/lib/whatsapp';
+import { DEFAULT_ADMIN_TEMPLATES, DEFAULT_TEMPLATES, DEFAULT_VIP_LABEL } from '@/lib/whatsapp';
 
 export type ProjectState = { ok?: boolean; error?: string; id?: string } | null;
 
@@ -179,6 +179,13 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
   const templateEn = String(formData.get('message_template_en') || '').trim();
   if (templateAr.length > 1200 || templateEn.length > 1200) return { error: m.projects.errSettings };
 
+  const adminTemplateAr = String(formData.get('admin_message_template_ar') || '').trim();
+  const adminTemplateEn = String(formData.get('admin_message_template_en') || '').trim();
+  if (adminTemplateAr.length > 1200 || adminTemplateEn.length > 1200) return { error: m.projects.errSettings };
+
+  const vipAr = String(formData.get('vip_label_ar') || '').trim().slice(0, 24);
+  const vipEn = String(formData.get('vip_label_en') || '').trim().slice(0, 24);
+
   await updateSettings({
     welcome_deals: Math.trunc(welcomeDeals),
     welcome_rate: welcomeRate,
@@ -189,6 +196,14 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
     message_templates: {
       ar: templateAr || DEFAULT_TEMPLATES.ar,
       en: templateEn || DEFAULT_TEMPLATES.en,
+    },
+    admin_message_templates: {
+      ar: adminTemplateAr || DEFAULT_ADMIN_TEMPLATES.ar,
+      en: adminTemplateEn || DEFAULT_ADMIN_TEMPLATES.en,
+    },
+    vip_label: {
+      ar: vipAr || DEFAULT_VIP_LABEL.ar,
+      en: vipEn || DEFAULT_VIP_LABEL.en,
     },
   });
 

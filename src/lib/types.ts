@@ -17,9 +17,11 @@ export type Partner = {
 
 export type Lead = {
   id: string;
-  partner_id: string;
-  partner_name?: string;
-  partner_code?: string;
+  partner_id: string | null;
+  partner_name?: string | null;
+  partner_code?: string | null;
+  admin_id?: string | null;
+  admin_name?: string | null;
   name: string;
   phone: string;
   description: string;

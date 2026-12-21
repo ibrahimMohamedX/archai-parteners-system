@@ -130,10 +130,12 @@ export async function listLeads(options: {
 
   return q<Lead>(
     `select l.id, l.partner_id, p.name as partner_name, p.code as partner_code,
+            l.admin_id, a.name as admin_name,
             l.name, l.phone, l.description, l.status, l.created_at,
             (select count(*) from leads d where d.phone = l.phone) > 1 as duplicate
        from leads l
-       join partners p on p.id = l.partner_id
+       left join partners p on p.id = l.partner_id
+       left join users a on a.id = l.admin_id
        ${clause}
       order by l.created_at desc
       limit ${limit} offset ${offset}`,
