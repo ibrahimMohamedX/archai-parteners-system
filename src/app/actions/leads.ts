@@ -41,8 +41,11 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   const shape = String(formData.get('shape') || '').trim().slice(0, 80);
   const budget = String(formData.get('budget') || '').trim().slice(0, 80);
   // Whitelisted, not free text: the public form must not be able to write anything else.
+  // The type is trusted only when the wizard sent its answers with it; the quick
+  // form has no type field, so anything it posts is ignored.
+  const fromWizard = !direct && Boolean(String(formData.get('idea_type') || '').trim() || String(formData.get('shape') || '').trim());
   const rawTrack = String(formData.get('track') || '').trim();
-  const track = rawTrack === 'embedded' || rawTrack === 'software' ? rawTrack : '';
+  const track = fromWizard && (rawTrack === 'embedded' || rawTrack === 'software') ? rawTrack : '';
   const honeypot = String(formData.get('website') || '').trim();
 
   const values = { name, phone, description };

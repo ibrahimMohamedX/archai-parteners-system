@@ -21,7 +21,7 @@ export default async function ReferralPage({ params }: { params: Promise<{ code:
   // A referral link is public, so it is scraped. Cap the page per address.
   const bag = await headers();
   const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
-  const allowed = await hit(`r:${ip}`, 90, 300, 0);
+  const allowed = await hit(`r:${ip}`, 25, 600, 0);
   if (!allowed.allowed) {
     return (
       <div className="public">

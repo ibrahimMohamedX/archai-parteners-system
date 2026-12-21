@@ -51,7 +51,14 @@ async function sendCode(input: {
       to_name: input.name,
       code: input.code,
       app_name: 'Archai Partners',
-      expires_minutes: '15',
+      // The saved template prints the value as-is ("valid for {{...}}."), so every
+      // time-shaped variable carries its own unit.
+      expires_minutes: '15 minutes',
+      expires_in: '15 minutes',
+      expiry: '15 minutes',
+      minutes: '15 minutes',
+      valid_for: '15 minutes',
+      duration: '15 minutes',
       purpose: input.purpose,
       email: input.to,
       passcode: input.code,

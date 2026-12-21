@@ -16,7 +16,8 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** Roughly evens out the two paths, so a fast answer does not mean "no account". */
 function settle(started: number): Promise<void> {
-  const minimum = 250;
+  // A registered address waits for an email send (~1.3s); an unknown one does not.
+  const minimum = 1400;
   const elapsed = Date.now() - started;
   return elapsed >= minimum ? Promise.resolve() : new Promise((r) => setTimeout(r, minimum - elapsed));
 }
