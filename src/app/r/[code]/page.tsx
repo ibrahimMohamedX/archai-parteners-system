@@ -6,6 +6,7 @@ import { LeadPage } from '@/components/lead-page';
 import { getMessages } from '@/lib/i18n-server';
 import { getTheme } from '@/lib/theme';
 import { getPartnerByCode } from '@/lib/queries';
+import { adminByCode } from '@/lib/admin-codes';
 import { buildDirectMessage, whatsappLink, whatsappNumber } from '@/lib/whatsapp';
 import { getSettings } from '@/lib/projects';
 
@@ -15,7 +16,10 @@ export default async function ReferralPage({ params }: { params: Promise<{ code:
   const { code } = await params;
   const { locale, m } = await getMessages();
   const theme = await getTheme();
-  const partner = await getPartnerByCode(code);
+  const partnerRecord = await getPartnerByCode(code);
+  // An admin's own code works here too, so a lead can be credited to that admin.
+  const adminRecord = partnerRecord ? null : await adminByCode(code);
+  const partner = partnerRecord ?? (adminRecord ? { ...adminRecord, phone: adminRecord.phone || '' } : null);
   const themeLabels =
     locale === 'ar' ? { light: 'فاتح', dark: 'داكن', system: 'النظام' } : { light: 'Light', dark: 'Dark', system: 'System' };
 

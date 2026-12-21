@@ -138,4 +138,20 @@ alter table users add column if not exists phone text;
 alter table users add column if not exists facebook text;
 alter table users add column if not exists faculty text;
 alter table users add column if not exists university text;
+
+-- ---------- admin referral codes and admin-owned leads ----------
+alter table partner_applications add column if not exists faculty text;
+alter table partner_applications add column if not exists university text;
+
+alter table users add column if not exists code text;
+create unique index if not exists users_code_idx on users (lower(code)) where code is not null;
+
+alter table leads add column if not exists admin_id uuid references users(id) on delete set null;
+alter table leads alter column partner_id drop not null;
+
+alter table projects add column if not exists admin_id uuid references users(id) on delete set null;
+alter table projects alter column partner_id drop not null;
+
+create index if not exists leads_admin_idx on leads (admin_id);
+create index if not exists projects_admin_idx on projects (admin_id);
 `;

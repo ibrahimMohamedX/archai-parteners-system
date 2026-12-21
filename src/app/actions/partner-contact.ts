@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { emailConfigured, sendEmailChangeCode } from '@/lib/email';
 import { cancelEmailChange, checkEmailChangeCode, consumeEmailChange, createEmailChange } from '@/lib/contact-changes';
+import { findDuplicate } from '@/lib/dedupe';
 
 export type ContactState = { ok?: boolean; error?: string; sentTo?: string } | null;
 
@@ -100,6 +101,9 @@ export async function updateFacebookAction(_prev: ContactState, formData: FormDa
 
   if (!partnerId) return { error: m.common.error };
   if (facebook && !/^https?:\/\//i.test(facebook)) return { error: m.apply.errFacebook };
+
+  const duplicate = await findDuplicate({ facebook, excludePartnerId: partnerId });
+  if (duplicate === 'facebook') return { error: m.common.errFacebookDup };
 
   await q('update partners set facebook = $1 where id = $2', [facebook || null, partnerId]);
   revalidatePartner(partnerId);
