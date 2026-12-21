@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, MessageCircle, Pause, Play, QrCode, Users } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
-import { countLeads, getPartnerWithStats, listLeads } from '@/lib/queries';
+import { countLeads, countLeadsByTrack, getPartnerWithStats, listLeads } from '@/lib/queries';
 import { listProjects, partnerCommissionContext, partnerCommissionSummary, partnerMetrics } from '@/lib/projects';
 import { rateForDeal } from '@/lib/commission';
 import { togglePartnerAction } from '@/app/actions/partners';
@@ -48,6 +48,7 @@ export default async function PartnerDetailPage({
     partnerCommissionSummary(partner.id),
     listProjects({ partnerId: partner.id, limit: 10 }),
   ]);
+  const trackSplit = await countLeadsByTrack({ partnerId: partner.id });
 
   const nextRate = rateForDeal(context);
   const settings = context.settings;
@@ -320,6 +321,10 @@ export default async function PartnerDetailPage({
         </Link>
       </div>
 
+      <p className="form-note" style={{ marginBottom: 10 }}>
+        {m.track.embedded}: {formatNumber(trackSplit.embedded, locale)} · {m.track.software}:{' '}
+        {formatNumber(trackSplit.software, locale)} · {m.track.none}: {formatNumber(trackSplit.none, locale)}
+      </p>
       {leads.length ? (
         <LeadTable leads={leads} locale={locale} m={m} isAdmin showPartner={false} />
       ) : (

@@ -305,18 +305,32 @@ export async function partnerCommissionSummary(partnerId: string) {
 export async function leadById(id: string) {
   return one<{
     id: string;
-    partner_id: string;
-    partner_name: string;
-    partner_code: string;
+    partner_id: string | null;
+    partner_name: string | null;
+    partner_code: string | null;
+    admin_id: string | null;
+    admin_name: string | null;
     name: string;
     phone: string;
+    email: string | null;
     description: string;
     status: string;
     created_at: string;
+    track: string | null;
+    idea_type: string | null;
+    audience: string | null;
+    goals: string | null;
+    reference_url: string | null;
+    shape: string | null;
+    budget: string | null;
   }>(
     `select l.id, l.partner_id, p.name as partner_name, p.code as partner_code,
-            l.name, l.phone, l.description, l.status, l.created_at
-       from leads l join partners p on p.id = l.partner_id
+            l.admin_id, a.name as admin_name,
+            l.name, l.phone, l.email, l.description, l.status, l.created_at,
+            l.track, l.idea_type, l.audience, l.goals, l.reference_url, l.shape, l.budget
+       from leads l
+       left join partners p on p.id = l.partner_id
+       left join users a on a.id = l.admin_id
       where l.id = $1`,
     [id]
   );

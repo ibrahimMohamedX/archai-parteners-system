@@ -95,6 +95,20 @@ export default async function OverviewPage() {
         </div>
         <div className="stat">
           <div className="stat-top">
+            <span>{m.track.embedded}</span>
+          </div>
+          <strong>{formatNumber(stats.embedded, locale)}</strong>
+          <small>{m.dash.leads}</small>
+        </div>
+        <div className="stat">
+          <div className="stat-top">
+            <span>{m.track.software}</span>
+          </div>
+          <strong>{formatNumber(stats.software, locale)}</strong>
+          <small>{m.dash.leads}</small>
+        </div>
+        <div className="stat">
+          <div className="stat-top">
             <span>{m.dash.conversion}</span>
             <span className="stat-icon">
               <TrendingUp size={17} />

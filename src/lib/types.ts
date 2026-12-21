@@ -22,6 +22,7 @@ export type Lead = {
   partner_code?: string | null;
   admin_id?: string | null;
   admin_name?: string | null;
+  track?: string | null;
   name: string;
   phone: string;
   description: string;
