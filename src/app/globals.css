@@ -923,3 +923,19 @@ td[data-label] > .muted { white-space: nowrap; }
 .wiz-text { min-height: 120px; }
 .wiz-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .wiz-form { display: flex; flex-direction: column; gap: 12px; }
+
+/* The first wizard step forks the whole path: embedded/hardware or software. */
+.wiz-fork { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wiz-fork-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 18px; border-radius: 16px; cursor: pointer; text-align: start;
+  border: 1px solid var(--border); background: var(--surface); color: inherit; font: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.wiz-fork-card:hover { border-color: var(--violet); }
+.wiz-fork-card b { font-size: 15px; }
+.wiz-fork-card span { font-size: 12.5px; color: var(--muted); }
+.wiz-fork-card svg { color: var(--violet); }
+@media (max-width: 560px) {
+  .wiz-fork { grid-template-columns: 1fr; }
+}
