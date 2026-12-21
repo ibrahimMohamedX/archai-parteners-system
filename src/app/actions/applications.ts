@@ -36,7 +36,7 @@ export async function applyAsPartnerAction(_prev: ApplyState, formData: FormData
   const bag = await headers();
   const ip = (bag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
   const perIp = await hit(`apply:${ip}`, 5, 3600, 3600);
-  if (!perIp.allowed) return { error: m.lead.errGeneric };
+  if (!perIp.allowed) return { error: m.lead.errThrottle };
   if (String(formData.get('website') || '').trim()) return { ok: true };
 
   const duplicate = await findDuplicate({ email, phone, facebook });

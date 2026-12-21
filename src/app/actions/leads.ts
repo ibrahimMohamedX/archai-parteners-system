@@ -57,7 +57,7 @@ export async function createLeadAction(_prev: LeadFormState, formData: FormData)
   const ip = (headerBag.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
   const perIp = await hit(`lead:${ip}`, 8, 3600, 3600);
   const perIpShort = await hit(`lead-min:${ip}`, 3, 60, 0);
-  if (!perIp.allowed || !perIpShort.allowed) return { error: m.lead.errGeneric };
+  if (!perIp.allowed || !perIpShort.allowed) return { error: m.lead.errThrottle, values };
   // A filled honeypot gets the normal answer and writes nothing.
   if (honeypot) return { ok: true };
 
@@ -137,9 +137,12 @@ export async function deleteLeadAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = String(formData.get('id') || '');
   if (!id) return;
-  // Projects carry the money history; a lead with a deal is kept.
-  const deals = await one<{ count: number }>('select count(*)::int as count from projects where lead_id = $1', [id]);
-  if ((deals?.count ?? 0) > 0) return;
+  // Projects carry the money history; a lead with a deal is kept, and the admin is
+  // told which deal it is instead of watching the button do nothing.
+  const deal = await one<{ id: string }>('select id from projects where lead_id = $1 order by created_at asc limit 1', [id]);
+  if (deal) {
+    redirect(`/dashboard/leads/${id}?blocked=project&project=${deal.id}`);
+  }
   await q('delete from leads where id = $1', [id]);
   revalidatePath('/dashboard');
   revalidatePath('/dashboard/leads');
@@ -171,8 +174,6 @@ export async function updateLeadStatusAction(formData: FormData): Promise<LeadSt
 
   const wasWon = lead.status === 'won';
 
-  await q('update leads set status = $1 where id = $2', [status, id]);
-
   // A deal that fell through after being won: the project stops counting as won,
   // so the totals, the partner's commission and the counters follow it down.
   if (wasWon && status !== 'won') {
@@ -193,15 +194,22 @@ export async function updateLeadStatusAction(formData: FormData): Promise<LeadSt
     );
 
     if (!existing) {
-      // The unique index catches a second "won" that raced this one; take the
-      // project that won instead of failing the click.
-      const created = await one<{ id: string }>(
-        `insert into projects (partner_id, admin_id, lead_id, title, value, status, closed_at)
-         values ($1, $2, $3, $4, $5, 'won', now())
-         on conflict (lead_id) where lead_id is not null and status = 'won' do nothing
-         returning id`,
-        [lead.partner_id, lead.admin_id, lead.id, lead.name, value]
-      );
+      // No ON CONFLICT here: it depends on a partial index that a database created
+      // before this migration may not have, and when it fails the lead has already
+      // moved. Insert, then confirm the row really exists.
+      let created: { id: string } | null = null;
+      try {
+        created = await one<{ id: string }>(
+          `insert into projects (partner_id, admin_id, lead_id, title, value, status, closed_at)
+           values ($1, $2, $3, $4, $5, 'won', now())
+           returning id`,
+          [lead.partner_id, lead.admin_id, lead.id, lead.name, value]
+        );
+      } catch (error) {
+        console.error('[leads] project insert failed', error);
+        return { ok: false, error: m.lead.projectFailed };
+      }
+      if (!created) return { ok: false, error: m.lead.projectFailed };
       if (created && lead.partner_id) {
         const context = await partnerCommissionContext(lead.partner_id, created.id);
         const { rate } = rateForDeal(context);
@@ -234,6 +242,8 @@ export async function updateLeadStatusAction(formData: FormData): Promise<LeadSt
       }
     }
   }
+
+  await q('update leads set status = $1 where id = $2', [status, id]);
 
   revalidatePath('/dashboard');
   revalidatePath('/dashboard/leads');
@@ -268,7 +278,7 @@ export async function createManualLeadAction(_prev: ManualLeadState, formData: F
       order by created_at desc limit 1`,
     [phone, name]
   );
-  if (twin) return { ok: true };
+  if (twin) return { error: m.dash.addLeadDuplicate };
 
   try {
     await q('insert into leads (partner_id, admin_id, name, phone, description, track) values ($1, $2, $3, $4, $5, $6)', [

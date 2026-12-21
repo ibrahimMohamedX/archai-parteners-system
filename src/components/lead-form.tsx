@@ -67,7 +67,8 @@ export function LeadForm({
           setLocalError(m.lead.errName);
           return;
         }
-        if (phone.replace(/\D/g, '').length < 8) {
+        const phoneDigits = phone.replace(/[٠-٩۰-۹]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d) >= 0 ? '٠١٢٣٤٥٦٧٨٩'.indexOf(d) : '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\D/g, '');
+        if (phoneDigits.length < 8) {
           event.preventDefault();
           setLocalError(m.lead.errPhone);
           return;
@@ -78,10 +79,7 @@ export function LeadForm({
       <input type="hidden" name="code" value={code} />
       <input type="hidden" name="mode" value={mode} />
       {/* Bots fill this; people never see it. */}
-      <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
-        <label htmlFor="lead-website">Website</label>
-        <input id="lead-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
-      </div>
+      <input className="hp-field" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <div className="row">
         <div className="field">
           <label htmlFor="lead-name">{m.lead.name}</label>
@@ -111,7 +109,6 @@ export function LeadForm({
         <ShieldCheck size={14} />
         {m.lead.privacy}
       </p>
-      <span className="sr-only">{locale}</span>
     </form>
   );
 }

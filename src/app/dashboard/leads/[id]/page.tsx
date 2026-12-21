@@ -11,7 +11,14 @@ import { createProjectFromLeadAction } from '@/app/actions/projects';
 
 export const dynamic = 'force-dynamic';
 
-export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LeadPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ blocked?: string }>;
+}) {
+  const flags = await searchParams;
   const user = await requireUser();
   const { id } = await params;
   const lead = await leadById(id);
@@ -25,6 +32,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
+      {flags.blocked === 'project' ? <div className="form-error">{m.lead.deleteBlocked}</div> : null}
       <div className="page-head">
         <div>
           <Link className="link-quiet" href="/dashboard/leads">

@@ -2,7 +2,7 @@ import { requireUser } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import Link from 'next/link';
 import { countLeads, countLeadsByTrack, listLeads, listPartners } from '@/lib/queries';
-import { q } from '@/lib/db';
+import { one, q } from '@/lib/db';
 import { getSettings } from '@/lib/projects';
 import { LeadTable } from '@/components/lead-table';
 import { LeadFilters } from '@/components/filters';
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export default async function LeadsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; partner?: string; q?: string; page?: string; track?: string }>;
+  searchParams: Promise<{ status?: string; partner?: string; q?: string; page?: string; apage?: string; track?: string }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
@@ -26,11 +26,14 @@ export default async function LeadsPage({
 
   const page = Math.max(1, Number(params.page || '1') || 1);
   const perPage = 25;
+  // The admin-origin leads have their own section, so they get their own page too.
+  const adminPage = Math.max(1, Number(params.apage || '1') || 1);
+  const adminPerPage = 20;
   // Admin-origin leads are shown in their own section, not in the main list.
   const track = params.track && params.track !== 'all' ? params.track : null;
   const filters = { partnerId, status: params.status, search: params.q, track, excludeAdmin: isAdmin };
 
-  const [leads, total, partners, adminLeads, settings, trackCounts] = await Promise.all([
+  const [leads, total, partners, adminLeads, adminLeadsTotal, settings, trackCounts] = await Promise.all([
     listLeads({ ...filters, limit: perPage, offset: (page - 1) * perPage }),
     countLeads(filters),
     isAdmin ? listPartners() : Promise.resolve([]),
@@ -44,16 +47,37 @@ export default async function LeadsPage({
              ${params.status && params.status !== 'all' ? `and l.status = '${['new', 'contacted', 'qualified', 'won', 'lost'].includes(String(params.status)) ? params.status : 'new'}'` : ''}
              ${params.q ? `and (l.name ilike '%${String(params.q).replace(/'/g, "''")}%' or l.phone ilike '%${String(params.q).replace(/'/g, "''")}%' or l.description ilike '%${String(params.q).replace(/'/g, "''")}%')` : ''}
              ${track ? (track === 'none' ? "and (l.track is null or l.track = '')" : `and l.track = '${track === 'embedded' ? 'embedded' : 'software'}'`) : ''}
-            order by l.created_at desc limit 20`,
+            order by l.created_at desc
+            limit ${adminPerPage} offset ${(adminPage - 1) * adminPerPage}`,
           partnerFilter ? [partnerFilter] : []
         )
       : Promise.resolve([]),
+    isAdmin
+      ? one<{ count: number }>(
+          `select count(*)::int as count from leads l where l.admin_id is not null
+           ${partnerFilter ? 'and l.partner_id = $1' : ''}
+           ${params.status && params.status !== 'all' ? `and l.status = '${['new', 'contacted', 'qualified', 'won', 'lost'].includes(String(params.status)) ? params.status : 'new'}'` : ''}
+           ${params.q ? `and (l.name ilike '%${String(params.q).replace(/'/g, "''")}%' or l.phone ilike '%${String(params.q).replace(/'/g, "''")}%')` : ''}`,
+          partnerFilter ? [partnerFilter] : []
+        ).then((row) => row?.count ?? 0)
+      : Promise.resolve(0),
     getSettings(),
     // Admin leads sit in their own section on this page, so the counts cover both.
     countLeadsByTrack({ partnerId, excludeAdmin: false }),
   ]);
   const vipLabel = settings.vip_label[locale] || m.adminLead.vip;
   const pages = Math.max(1, Math.ceil(total / perPage));
+  const adminPages = Math.max(1, Math.ceil(adminLeadsTotal / adminPerPage));
+  const adminQuery = (nextPage: number) => {
+    const next = new URLSearchParams();
+    if (params.status) next.set('status', params.status);
+    if (params.partner) next.set('partner', params.partner);
+    if (params.q) next.set('q', params.q);
+    if (params.track) next.set('track', params.track);
+    if (nextPage > 1) next.set('apage', String(nextPage));
+    const query = next.toString();
+    return `/dashboard/leads${query ? `?${query}` : ''}`;
+  };
   const query = (nextPage: number) => {
     const next = new URLSearchParams();
     if (params.status) next.set('status', params.status);
@@ -88,9 +112,30 @@ export default async function LeadsPage({
       {isAdmin ? (
         <section style={{ marginBottom: 22 }}>
           <h2 style={{ fontSize: 15, margin: '0 0 4px' }}>{m.adminLead.title}</h2>
-          <p style={{ color: 'var(--muted)', margin: '0 0 10px', fontSize: 13 }}>{m.adminLead.sub}</p>
+          <p style={{ color: 'var(--muted)', margin: '0 0 10px', fontSize: 13 }}>
+            {m.adminLead.sub} · {formatNumber(adminLeadsTotal, locale)} {m.dash.leads}
+          </p>
           {adminLeads.length ? (
-            <LeadTable leads={adminLeads} locale={locale} m={m} isAdmin={isAdmin} vipLabel={vipLabel} />
+            <>
+              <LeadTable leads={adminLeads} locale={locale} m={m} isAdmin={isAdmin} vipLabel={vipLabel} />
+              {adminPages > 1 ? (
+                <div className="pager">
+                  {adminPage > 1 ? (
+                    <Link className="btn btn-ghost btn-sm" href={adminQuery(adminPage - 1)}>
+                      {m.common.prev}
+                    </Link>
+                  ) : null}
+                  <span className="pager-info">
+                    {formatNumber(adminPage, locale)} / {formatNumber(adminPages, locale)}
+                  </span>
+                  {adminPage < adminPages ? (
+                    <Link className="btn btn-ghost btn-sm" href={adminQuery(adminPage + 1)}>
+                      {m.common.next}
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
           ) : (
             <div className="table-card">
               <div className="empty">

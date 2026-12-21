@@ -21,7 +21,8 @@ export function ApplyForm({ m }: { m: Messages }) {
         const data = new FormData(event.currentTarget);
         const name = String(data.get('name') || '').trim();
         const phone = String(data.get('phone') || '').trim();
-        if (name.length < 2 || phone.replace(/\D/g, '').length < 8) {
+        const digits = phone.replace(/[٠-٩۰-۹]/g, (d) => { const a = '٠١٢٣٤٥٦٧٨٩'.indexOf(d); return a >= 0 ? String(a) : String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }).replace(/\D/g, '');
+        if (name.length < 2 || digits.length < 8) {
           event.preventDefault();
           setLocalError(m.common.errRequired);
           return;
@@ -30,10 +31,7 @@ export function ApplyForm({ m }: { m: Messages }) {
       }}
     >
       {/* Bots fill this; people never see it. */}
-      <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
-        <label htmlFor="apply-website">Website</label>
-        <input id="apply-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
-      </div>
+      <input className="hp-field" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <div className="field">
         <label htmlFor="ap-name">{m.apply.name}</label>
         <input id="ap-name" name="name" className="input" required minLength={2} maxLength={80} />

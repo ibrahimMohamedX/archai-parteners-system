@@ -711,7 +711,7 @@ html[dir='rtl'] .rtl-flip { transform: scaleX(-1); }
 .choice-primary:hover { border-color: var(--violet); }
 .choice-badge {
   position: absolute; inset-inline-end: 20px; top: 20px;
-  background: var(--violet); color: #fff; font-size: 11px; font-weight: 700;
+  background: var(--violet-btn, var(--violet)); color: #fff; font-size: 11px; font-weight: 700;
   padding: 4px 10px; border-radius: 999px; letter-spacing: 0.02em;
 }
 .choice-icon {
@@ -870,8 +870,10 @@ td[data-label] > .muted { white-space: nowrap; }
   border-color: rgba(201, 162, 39, 0.42);
 }
 .lead-shell.lead-gold .why-num {
-  color: #b8912b;
+  /* 11px bold on white: #b8912b measured 2.95:1 */
+  color: #8a6a14;
 }
+[data-theme='dark'] .lead-shell.lead-gold .why-num { color: #f0c56b; }
 .lead-shell.lead-gold .wiz-bar span {
   background: linear-gradient(90deg, #c9a227, #e6cf7a);
 }
@@ -1075,6 +1077,7 @@ html[dir='rtl'] .hero h1 { line-height: 1.35; }
 /* Contrast tail: wizard numbers, gold label, badges, footer meta, mini buttons. */
 .why-num { color: var(--violet); font-weight: 700; }
 [data-theme='dark'] .why-num { color: #b9a6ff; }
+[data-theme='dark'] .choice-badge { background: #6b4ae8; color: #fff; }
 .lead-shell.lead-gold .eyebrow { color: #7a4c05; }
 [data-theme='dark'] .lead-shell.lead-gold .eyebrow { color: #f0c56b; }
 [data-theme='dark'] .lead-shell .choice-primary .pill,
@@ -1085,3 +1088,15 @@ html[dir='rtl'] .hero h1 { line-height: 1.35; }
 /* The hero card's final height is known; reserve it so the animation cannot push the text. */
 .lead-card { min-height: 150px; }
 @media (max-width: 760px) { .lead-card { min-height: 150px; } }
+
+/* Honeypot: present in the DOM, impossible to see or tab to. */
+.hp-field {
+  position: absolute !important;
+  left: -10000px !important;
+  top: auto !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
