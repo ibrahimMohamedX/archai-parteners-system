@@ -22,9 +22,22 @@ export function ApplyForm({ m }: { m: Messages }) {
         const name = String(data.get('name') || '').trim();
         const phone = String(data.get('phone') || '').trim();
         const digits = phone.replace(/[٠-٩۰-۹]/g, (d) => { const a = '٠١٢٣٤٥٦٧٨٩'.indexOf(d); return a >= 0 ? String(a) : String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }).replace(/\D/g, '');
+        const faculty = String(data.get('faculty') || '').trim();
+        const university = String(data.get('university') || '').trim();
+        // Say which field is missing, not a generic line about name and phone.
         if (name.length < 2 || digits.length < 8) {
           event.preventDefault();
           setLocalError(m.common.errRequired);
+          return;
+        }
+        if (faculty.length < 2) {
+          event.preventDefault();
+          setLocalError(m.apply.errFaculty);
+          return;
+        }
+        if (university.length < 2) {
+          event.preventDefault();
+          setLocalError(m.apply.errUniversity);
           return;
         }
         setLocalError(null);
@@ -55,11 +68,11 @@ export function ApplyForm({ m }: { m: Messages }) {
       <div className="grid-2">
         <div className="field">
           <label htmlFor="ap-faculty">{m.profile.faculty}</label>
-          <input id="ap-faculty" name="faculty" className="input" maxLength={120} />
+          <input id="ap-faculty" name="faculty" className="input" required minLength={2} maxLength={120} />
         </div>
         <div className="field">
           <label htmlFor="ap-university">{m.profile.university}</label>
-          <input id="ap-university" name="university" className="input" maxLength={120} />
+          <input id="ap-university" name="university" className="input" required minLength={2} maxLength={120} />
         </div>
       </div>
       <div className="field">

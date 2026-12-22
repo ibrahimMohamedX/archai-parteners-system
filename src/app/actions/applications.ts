@@ -27,6 +27,8 @@ export async function applyAsPartnerAction(_prev: ApplyState, formData: FormData
   const note = String(formData.get('note') || '').trim().slice(0, 500);
 
   if (name.length < 2) return { error: m.lead.errName };
+  if (faculty.length < 2) return { error: m.apply.errFaculty };
+  if (university.length < 2) return { error: m.apply.errUniversity };
   const digits = phone.replace(/\D/g, '');
   if (digits.length < 8) return { error: m.lead.errPhone };
   if (digits.length > 15) return { error: m.lead.errPhoneLong };

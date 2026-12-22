@@ -15,6 +15,8 @@ export type ApplicationRow = {
   phone: string;
   email: string | null;
   facebook: string | null;
+  faculty: string | null;
+  university: string | null;
   note: string | null;
   created_at: string;
 };

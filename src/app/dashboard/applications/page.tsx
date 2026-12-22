@@ -1,7 +1,7 @@
 import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { q } from '@/lib/db';
-import { formatDate } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
 import { ApplicationActions, type ApplicationRow } from '@/components/application-actions';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +11,7 @@ export default async function ApplicationsPage() {
   const { locale, m } = await getMessages();
 
   const applications = await q<ApplicationRow>(
-    `select id, name, phone, email, facebook, note, created_at
+    `select id, name, phone, email, facebook, faculty, university, note, created_at
        from partner_applications
       where status = 'pending'
       order by created_at desc
@@ -41,27 +41,36 @@ export default async function ApplicationsPage() {
                 paddingTop: 12,
               }}
             >
-              <div style={{ minWidth: 200, flex: 1 }}>
+              <div style={{ minWidth: 240, flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <b>{application.name}</b>
-                <small className="muted" style={{ display: 'block', direction: 'ltr' }}>
-                  <span title={application.phone || ''} style={{ display: 'inline-block', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'bottom' }}>
-                    {application.phone}
-                  </span>
-                  {application.email ? ` · ${application.email}` : ''}
-                </small>
-                {application.facebook ? (
-                  /^https?:\/\//i.test(application.facebook) ? (
-                    <a className="link-quiet" href={application.facebook} target="_blank" rel="noopener noreferrer" dir="ltr">
-                      {application.facebook}
-                    </a>
-                  ) : (
-                    <span className="link-quiet" dir="ltr">
-                      {application.facebook}
-                    </span>
-                  )
-                ) : null}
-                {application.note ? <p className="form-note">{application.note}</p> : null}
-                <span className="form-note">{formatDate(application.created_at, locale)}</span>
+                <dl className="app-detail">
+                  <dt>{m.apply.phone}</dt>
+                  <dd dir="ltr">{application.phone}</dd>
+                  <dt>{m.apply.email}</dt>
+                  <dd dir="ltr">{application.email || '—'}</dd>
+                  <dt>{m.apply.facebook}</dt>
+                  <dd dir="ltr">
+                    {application.facebook ? (
+                      /^https?:\/\//i.test(application.facebook) ? (
+                        <a className="link-quiet" href={application.facebook} target="_blank" rel="noopener noreferrer">
+                          {application.facebook}
+                        </a>
+                      ) : (
+                        application.facebook
+                      )
+                    ) : (
+                      '—'
+                    )}
+                  </dd>
+                  <dt>{m.profile.faculty}</dt>
+                  <dd>{application.faculty || '—'}</dd>
+                  <dt>{m.profile.university}</dt>
+                  <dd>{application.university || '—'}</dd>
+                  <dt>{m.apply.note}</dt>
+                  <dd className="app-note">{application.note || '—'}</dd>
+                  <dt>{m.apply.submittedAt}</dt>
+                  <dd>{formatDateTime(application.created_at, locale)}</dd>
+                </dl>
               </div>
               <ApplicationActions application={application} m={m} />
             </div>

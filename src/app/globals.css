@@ -1118,3 +1118,16 @@ html[dir='rtl'] .hero h1 { line-height: 1.35; }
   padding: 12px 14px; font-size: 14px; font-weight: 600; line-height: 1.5;
 }
 [data-theme='dark'] .banner-success { border-color: rgba(52, 211, 153, 0.4); }
+
+/* Admin application card: every field the applicant submitted, labels and values. */
+.app-detail {
+  display: grid; grid-template-columns: minmax(90px, max-content) minmax(0, 1fr);
+  gap: 6px 14px; margin: 4px 0 0; align-items: baseline;
+}
+.app-detail dt { font-size: 12px; color: var(--muted); font-weight: 600; }
+.app-detail dd { margin: 0; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.app-note { white-space: pre-wrap; line-height: 1.7; }
+@media (max-width: 560px) {
+  .app-detail { grid-template-columns: 1fr; gap: 2px; }
+  .app-detail dt { margin-top: 6px; }
+}
