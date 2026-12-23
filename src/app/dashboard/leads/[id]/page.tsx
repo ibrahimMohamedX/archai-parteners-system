@@ -8,7 +8,7 @@ import { formatDateTime, formatNumber } from '@/lib/format';
 import { ConfirmButton } from '@/components/confirm-button';
 import { deleteLeadAction } from '@/app/actions/leads';
 import { createProjectFromLeadAction } from '@/app/actions/projects';
-import { toEgyptMobile } from '@/lib/phone';
+import { PhoneLinks } from '@/components/phone-links';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,19 +42,7 @@ export default async function LeadPage({
           </Link>
           <h1 style={{ marginTop: 10 }}>{lead.name}</h1>
           <p dir="ltr">
-            {(() => {
-              const tel = toEgyptMobile(lead.phone);
-              return tel.ok ? (
-                <a className="link-quiet" href={`tel:+${tel.international}`}>
-                  {lead.phone}
-                </a>
-              ) : (
-                <>
-                  {lead.phone}
-                  <span className="faint"> — {m.apply.phoneInvalidShort}</span>
-                </>
-              );
-            })()}
+            <PhoneLinks phone={lead.phone} m={m} numberClassName="partner-phone" />
           </p>
         </div>
         {isAdmin ? (

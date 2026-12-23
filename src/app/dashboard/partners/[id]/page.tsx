@@ -17,7 +17,7 @@ import { DateField } from '@/components/date-field';
 import { pendingEmailChange } from '@/lib/contact-changes';
 import { formatDate, formatNumber, initials } from '@/lib/format';
 import { siteOrigin } from '@/lib/origin';
-import { toEgyptMobile } from '@/lib/phone';
+import { PhoneLinks } from '@/components/phone-links';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,17 +77,8 @@ export default async function PartnerDetailPage({
             </span>
           </h1>
           <p dir="ltr" style={{ marginTop: 6 }}>
-            {(() => {
-              const tel = toEgyptMobile(partner.phone);
-              if (tel.ok) {
-                return (
-                  <a className="link-quiet" href={`tel:+${tel.international}`}>
-                    {partner.phone}
-                  </a>
-                );
-              }
-              return partner.phone || partner.email || m.dash.unknown;
-            })()}
+            <PhoneLinks phone={partner.phone} m={m} numberClassName="partner-phone" />
+            {!partner.phone ? <span>{partner.email || m.dash.unknown}</span> : null}
           </p>
         </div>
         <div className="cell-actions" style={{ flexWrap: 'wrap', justifyContent: 'flex-start' }}>

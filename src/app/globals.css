@@ -1171,3 +1171,13 @@ html[dir='rtl'] .hero h1 { line-height: 1.35; }
   .app-name { font-size: 16px; }
   .app-toolbar-actions .btn { flex: 1; justify-content: center; }
 }
+
+/* ---------- a number on the admin side: tap = WhatsApp, icon = call ---------- */
+.phone-links { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.phone-wa { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+.phone-wa:hover { text-decoration: underline; }
+.phone-call { width: 26px; height: 26px; flex: none; }
+.phone-number-bad { text-decoration: line-through; color: var(--muted); }
+.phone-bad-note { font-size: 11px; }
+.partner-phone { font-size: 13px; color: var(--muted); }
+.partner-phone.phone-wa { color: var(--violet); font-weight: 600; }
