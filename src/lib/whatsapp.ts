@@ -161,3 +161,51 @@ export function buildDirectMessage(input: {
   const line = locale === 'en' ? 'I would like to talk.' : 'عايز أتكلم على طول.';
   return sanitize(`${text}\n${line}`);
 }
+
+/** The first name, or the first two names when the applicant gave more than one. */
+const COMPOUND_PREFIXES = ['عبد', 'منه', 'منة', 'ام', 'أم', 'ابو', 'أبو', 'ابا', 'آل', 'بن'];
+
+/**
+ * The name a partner is greeted by: the first name, or the first two when the
+ * first word cannot stand alone (عبد الرحمن، منة الله) or is a single letter.
+ */
+export function shortName(fullName: string): string {
+  const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return parts[0] || '';
+  const first = parts[0];
+  const ambiguous = first.length < 2 || COMPOUND_PREFIXES.includes(first.replace(/[\u064B-\u0652]/g, ''));
+  return ambiguous ? parts.slice(0, 2).join(' ') : first;
+}
+
+/**
+ * The message the admin sends a partner the moment the application is approved.
+ * Wording is the owner's, word for word, including the emoji and the blank lines.
+ */
+export function partnerWelcomeMessage(input: { name: string; email: string; password: string }): string {
+  const name = shortName(input.name);
+  return [
+    `اهلا ${name}`,
+    '',
+    'طلبك اتقبل وانت بقيت شريك رسمي معانا في Archai Solutions. اهلا بيك في الفريق❤️',
+    '',
+    'دي بيانات الدخول بتاعتك:',
+    '',
+    `الايميل: ${input.email}`,
+    `الباسورد: ${input.password}`,
+    '',
+    'وتقدر تدخل برقم الموبايل بتاعك برضه.',
+    '',
+    'ادخل من هنا:',
+    '',
+    'https://archai-partners.vercel.app/login',
+    '',
+    'اول ما تدخل هتلاقي لينكك و QR جاهزين مستنيينك. انسخ اللينك وابعته لاي حد محتاج شغل. واي عميل يدخل من لينكك بيتسجل باسمك وتقدر تتابعه وتشوف حالته في صفحة الليدز',
+    '',
+    'اي حاجة مش واضحة كلمني هنا وانا معاك على طول❤️',
+  ].join('\n');
+}
+
+/** wa.me wants the number in international form without a plus. */
+export function partnerWelcomeLink(input: { phone: string; name: string; email: string; password: string }): string {
+  return `https://wa.me/${phoneToWhatsApp(input.phone)}?text=${encodeURIComponent(partnerWelcomeMessage(input))}`;
+}

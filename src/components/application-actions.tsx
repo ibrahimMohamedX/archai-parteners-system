@@ -1,13 +1,14 @@
 'use client';
 
 import { useActionState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, MessageCircle, X } from 'lucide-react';
 import {
   approveApplicationAction,
   rejectApplicationAction,
   type DecideState,
 } from '@/app/actions/applications';
 import type { Messages } from '@/lib/i18n';
+import { partnerWelcomeLink } from '@/lib/whatsapp';
 
 export type ApplicationRow = {
   id: string;
@@ -18,6 +19,7 @@ export type ApplicationRow = {
   faculty: string | null;
   university: string | null;
   note: string | null;
+  status?: string;
   created_at: string;
 };
 
@@ -25,8 +27,17 @@ export function ApplicationActions({ application, m }: { application: Applicatio
   const [state, action, pending] = useActionState(approveApplicationAction, null as DecideState);
 
   if (state?.ok) {
+    const wa = state.password && state.loginEmail
+      ? partnerWelcomeLink({
+          phone: application.phone,
+          name: application.name,
+          email: state.loginEmail,
+          password: state.password,
+        })
+      : null;
+
     return (
-      <div className="created-box" style={{ flexBasis: '100%' }}>
+      <div className="created-box app-approved" style={{ flexBasis: '100%' }}>
         <b>{m.apply.approved}</b>
         <span className="muted">{m.apply.sendHint}</span>
         <div>
@@ -38,6 +49,13 @@ export function ApplicationActions({ application, m }: { application: Applicatio
         <div>
           {m.apply.tempPassword}: <code dir="ltr">{state.password}</code>
         </div>
+        {wa ? (
+          <a className="btn wa-btn" href={wa} target="_blank" rel="noopener noreferrer" style={{ alignSelf: 'flex-start' }}>
+            <MessageCircle size={17} />
+            {m.apply.sendOnWhatsapp}
+          </a>
+        ) : null}
+        <span className="form-note">{m.apply.sendOnWhatsappHint}</span>
       </div>
     );
   }
