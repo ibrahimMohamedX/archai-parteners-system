@@ -123,6 +123,18 @@ export async function approveApplicationAction(_prev: DecideState, formData: For
   return { ok: true, password, loginEmail, code, welcome };
 }
 
+/**
+ * Remove a decided application from the record. Pending rows are never deleted:
+ * that is a real person's request waiting for an answer.
+ */
+export async function deleteApplicationAction(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = String(formData.get('id') || '');
+  if (!id) return;
+  await q("delete from partner_applications where id = $1 and status <> 'pending'", [id]);
+  revalidatePath('/dashboard/applications');
+}
+
 export async function rejectApplicationAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = String(formData.get('id') || '');

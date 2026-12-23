@@ -3,7 +3,10 @@ import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { q } from '@/lib/db';
 import { formatDateTime, formatNumber } from '@/lib/format';
+import { Trash2 } from 'lucide-react';
 import { ApplicationActions, type ApplicationRow } from '@/components/application-actions';
+import { ConfirmButton } from '@/components/confirm-button';
+import { deleteApplicationAction } from '@/app/actions/applications';
 
 export const dynamic = 'force-dynamic';
 
@@ -196,7 +199,22 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                   <div className="app-card-side">
                     <ApplicationActions application={application} m={m} />
                   </div>
-                ) : null}
+                ) : (
+                  <div className="app-card-side">
+                    <form action={deleteApplicationAction}>
+                      <input type="hidden" name="id" value={application.id} />
+                      <ConfirmButton
+                        className="icon-btn"
+                        message={m.apply.deleteApplicationConfirm}
+                        title={m.apply.deleteApplication}
+                        confirmLabel={m.apply.deleteApplicationYes}
+                        cancelLabel={m.apply.deleteApplicationCancel}
+                      >
+                        <Trash2 size={15} />
+                      </ConfirmButton>
+                    </form>
+                  </div>
+                )}
               </article>
             );
           })
