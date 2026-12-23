@@ -9,9 +9,19 @@ import { hashPassword } from '@/lib/auth';
 import { normalizePhone, tempPassword, uniqueCode } from '@/lib/codes';
 import { hit } from '@/lib/throttle';
 import { findDuplicate } from '@/lib/dedupe';
+import { partnerWelcomeMessage } from '@/lib/whatsapp';
+import { getSettings } from '@/lib/projects';
 
 export type ApplyState = { ok?: boolean; error?: string } | null;
-export type DecideState = { ok?: boolean; error?: string; password?: string; loginEmail?: string; code?: string } | null;
+export type DecideState = {
+  ok?: boolean;
+  error?: string;
+  password?: string;
+  loginEmail?: string;
+  code?: string;
+  /** The WhatsApp message, built from the template saved in settings. */
+  welcome?: string;
+} | null;
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -100,8 +110,17 @@ export async function approveApplicationAction(_prev: DecideState, formData: For
     [id, partner.id]
   );
 
+  // The message comes from settings, so the admin's saved wording is what the button sends.
+  const settings = await getSettings();
+  const welcome = partnerWelcomeMessage({
+    template: settings.approval_message,
+    name: application.name,
+    email: loginEmail,
+    password,
+  });
+
   // No revalidate here either: it would remount the row and hide the password we just minted.
-  return { ok: true, password, loginEmail, code };
+  return { ok: true, password, loginEmail, code, welcome };
 }
 
 export async function rejectApplicationAction(formData: FormData): Promise<void> {

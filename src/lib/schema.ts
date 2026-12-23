@@ -66,6 +66,7 @@ alter table settings add column if not exists admin_message_template_ar text;
 alter table settings add column if not exists admin_message_template_en text;
 alter table settings add column if not exists vip_label_ar text;
 alter table settings add column if not exists vip_label_en text;
+alter table settings add column if not exists approval_message text;
 
 insert into settings (id) values (1) on conflict (id) do nothing;
 

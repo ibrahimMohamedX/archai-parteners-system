@@ -233,6 +233,7 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
   const adminTemplateEn = String(formData.get('admin_message_template_en') || '').trim();
   if (adminTemplateAr.length > 1200 || adminTemplateEn.length > 1200) return { error: m.projects.errSettings };
 
+  const approvalMessage = String(formData.get('approval_message') || '').slice(0, 4000);
   const vipAr = String(formData.get('vip_label_ar') || '').trim().slice(0, 24);
   const vipEn = String(formData.get('vip_label_en') || '').trim().slice(0, 24);
 
@@ -251,6 +252,7 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
       ar: adminTemplateAr || DEFAULT_ADMIN_TEMPLATES.ar,
       en: adminTemplateEn || DEFAULT_ADMIN_TEMPLATES.en,
     },
+    approval_message: approvalMessage,
     vip_label: {
       ar: vipAr || DEFAULT_VIP_LABEL.ar,
       en: vipEn || DEFAULT_VIP_LABEL.en,

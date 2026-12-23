@@ -177,35 +177,97 @@ export function shortName(fullName: string): string {
   return ambiguous ? parts.slice(0, 2).join(' ') : first;
 }
 
+/** The login address the approval message points the new partner at. */
+export const APPROVAL_LOGIN_URL = 'https://archai-partners.vercel.app/login';
+
+/** Placeholders the admin can drop into the approval message. */
+export const APPROVAL_VARS = ['name', 'email', 'password', 'link'] as const;
+export type ApprovalVar = (typeof APPROVAL_VARS)[number];
+
 /**
  * The message the admin sends a partner the moment the application is approved.
- * Wording is the owner's, word for word, including the emoji and the blank lines.
+ * The owner's wording, word for word, including the emoji and the blank lines.
  */
-export function partnerWelcomeMessage(input: { name: string; email: string; password: string }): string {
-  const name = shortName(input.name);
-  return [
-    `اهلا ${name}`,
-    '',
-    'طلبك اتقبل وانت بقيت شريك رسمي معانا في Archai Solutions. اهلا بيك في الفريق❤️',
-    '',
-    'دي بيانات الدخول بتاعتك:',
-    '',
-    `الايميل: ${input.email}`,
-    `الباسورد: ${input.password}`,
-    '',
-    'وتقدر تدخل برقم الموبايل بتاعك برضه.',
-    '',
-    'ادخل من هنا:',
-    '',
-    'https://archai-partners.vercel.app/login',
-    '',
-    'اول ما تدخل هتلاقي لينكك و QR جاهزين مستنيينك. انسخ اللينك وابعته لاي حد محتاج شغل. واي عميل يدخل من لينكك بيتسجل باسمك وتقدر تتابعه وتشوف حالته في صفحة الليدز',
-    '',
-    'اي حاجة مش واضحة كلمني هنا وانا معاك على طول❤️',
-  ].join('\n');
+export const DEFAULT_APPROVAL_MESSAGE = [
+  'اهلا {name}',
+  '',
+  'طلبك اتقبل وانت بقيت شريك رسمي معانا في Archai Solutions. اهلا بيك في الفريق❤️',
+  '',
+  'دي بيانات الدخول بتاعتك:',
+  '',
+  'الايميل: {email}',
+  'الباسورد: {password}',
+  '',
+  'وتقدر تدخل برقم الموبايل بتاعك برضه.',
+  '',
+  'ادخل من هنا:',
+  '',
+  '{link}',
+  '',
+  'اول ما تدخل هتلاقي لينكك و QR جاهزين مستنيينك. انسخ اللينك وابعته لاي حد محتاج شغل. واي عميل يدخل من لينكك بيتسجل باسمك وتقدر تتابعه وتشوف حالته في صفحة الليدز',
+  '',
+  'اي حاجة مش واضحة كلمني هنا وانا معاك على طول❤️',
+].join('\n');
+
+/** Sample values the settings preview fills the approval message with. */
+export const APPROVAL_SAMPLE: Record<ApprovalVar, string> = {
+  name: 'سارة',
+  email: 'sara-qw5s@archai.partners',
+  password: 'ar-x7k2md',
+  link: APPROVAL_LOGIN_URL,
+};
+
+/** Emoji in the admin's own approval message are kept; only unreadable bytes and stray blanks go. */
+function cleanApproval(text: string): string {
+  return text
+    .replace(/\r\n?/g, '\n')
+    .replace(/\uFFFD/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{4,}/g, '\n\n\n')
+    .trim();
+}
+
+/** Fill the approval message from a saved template, keeping the owner's line breaks. */
+export function renderApprovalMessage(
+  template: string | null | undefined,
+  values: Partial<Record<ApprovalVar, string>>
+): string {
+  const source = String(template || '').trim() ? String(template) : DEFAULT_APPROVAL_MESSAGE;
+  const filled = source.replace(/\{(\w+)\}/g, (match, key: string) => {
+    if (!APPROVAL_VARS.includes(key as ApprovalVar)) return match;
+    const value = values[key as ApprovalVar];
+    return value === undefined || value === null ? '' : cleanValue(String(value));
+  });
+  return cleanApproval(filled);
+}
+
+/** The message for one approved partner, built from the saved template. */
+export function partnerWelcomeMessage(input: {
+  template?: string | null;
+  name: string;
+  email: string;
+  password: string;
+}): string {
+  return renderApprovalMessage(input.template, {
+    name: shortName(input.name),
+    email: input.email,
+    password: input.password,
+    link: APPROVAL_LOGIN_URL,
+  });
+}
+
+/** wa.me link for any already-rendered message. */
+export function waLink(phone: string, text: string): string {
+  return `https://wa.me/${phoneToWhatsApp(phone)}?text=${encodeURIComponent(text)}`;
 }
 
 /** wa.me wants the number in international form without a plus. */
-export function partnerWelcomeLink(input: { phone: string; name: string; email: string; password: string }): string {
-  return `https://wa.me/${phoneToWhatsApp(input.phone)}?text=${encodeURIComponent(partnerWelcomeMessage(input))}`;
+export function partnerWelcomeLink(input: {
+  phone: string;
+  name: string;
+  email: string;
+  password: string;
+  template?: string | null;
+}): string {
+  return waLink(input.phone, partnerWelcomeMessage(input));
 }

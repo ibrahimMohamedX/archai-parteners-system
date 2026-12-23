@@ -8,7 +8,7 @@ import {
   type DecideState,
 } from '@/app/actions/applications';
 import type { Messages } from '@/lib/i18n';
-import { partnerWelcomeLink } from '@/lib/whatsapp';
+import { waLink } from '@/lib/whatsapp';
 
 export type ApplicationRow = {
   id: string;
@@ -27,14 +27,7 @@ export function ApplicationActions({ application, m }: { application: Applicatio
   const [state, action, pending] = useActionState(approveApplicationAction, null as DecideState);
 
   if (state?.ok) {
-    const wa = state.password && state.loginEmail
-      ? partnerWelcomeLink({
-          phone: application.phone,
-          name: application.name,
-          email: state.loginEmail,
-          password: state.password,
-        })
-      : null;
+    const wa = state.welcome ? waLink(application.phone, state.welcome) : null;
 
     return (
       <div className="created-box app-approved" style={{ flexBasis: '100%' }}>

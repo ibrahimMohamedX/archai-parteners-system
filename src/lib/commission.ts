@@ -1,3 +1,5 @@
+import { DEFAULT_APPROVAL_MESSAGE } from './whatsapp';
+
 export type Plan = { target: number; rate: number };
 
 export type CommissionSettings = {
@@ -10,6 +12,8 @@ export type CommissionSettings = {
   message_templates: { ar: string; en: string };
   admin_message_templates: { ar: string; en: string };
   vip_label: { ar: string; en: string };
+  /** The WhatsApp message sent to a partner the moment the application is approved. */
+  approval_message: string;
 };
 
 export const DEFAULT_PLANS: Plan[] = [
@@ -28,6 +32,7 @@ export const DEFAULT_SETTINGS: CommissionSettings = {
   message_templates: { ar: '', en: '' },
   admin_message_templates: { ar: '', en: '' },
   vip_label: { ar: '', en: '' },
+  approval_message: '',
 };
 
 export type ClosedDeal = { value: number | null; closed_at?: string | null };
@@ -106,6 +111,7 @@ export function normalizeSettings(settings: CommissionSettings): CommissionSetti
       ar: String(settings.vip_label?.ar ?? ''),
       en: String(settings.vip_label?.en ?? ''),
     },
+    approval_message: String(settings.approval_message || '').trim() ? String(settings.approval_message) : DEFAULT_APPROVAL_MESSAGE,
   };
 }
 

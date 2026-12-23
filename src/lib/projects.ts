@@ -1,5 +1,5 @@
 import { one, q } from './db';
-import { DEFAULT_ADMIN_TEMPLATES, DEFAULT_TEMPLATES, DEFAULT_VIP_LABEL, type MessageTemplates } from './whatsapp';
+import { DEFAULT_ADMIN_TEMPLATES, DEFAULT_APPROVAL_MESSAGE, DEFAULT_TEMPLATES, DEFAULT_VIP_LABEL, type MessageTemplates } from './whatsapp';
 import {
   DEFAULT_PLANS,
   DEFAULT_SETTINGS,
@@ -55,13 +55,14 @@ type SettingsDbRow = {
   admin_message_template_ar: string | null;
   admin_message_template_en: string | null;
   vip_label_ar: string | null;
+  approval_message: string | null;
   vip_label_en: string | null;
 };
 
 export async function getSettings(): Promise<CommissionSettings> {
   const row = await one<SettingsDbRow>(
     `select welcome_deals, welcome_rate::float8 as welcome_rate, base_rate::float8 as base_rate, plans, currency,
-            inactivity_months, message_template_ar, message_template_en
+            inactivity_months, message_template_ar, message_template_en, approval_message
        from settings where id = 1`
   );
   if (!row) return normalizeSettings(DEFAULT_SETTINGS);
@@ -85,6 +86,7 @@ export async function getSettings(): Promise<CommissionSettings> {
       ar: row.vip_label_ar || DEFAULT_VIP_LABEL.ar,
       en: row.vip_label_en || DEFAULT_VIP_LABEL.en,
     },
+    approval_message: row.approval_message || DEFAULT_APPROVAL_MESSAGE,
   });
 }
 
@@ -346,7 +348,7 @@ export async function updateSettings(input: CommissionSettings): Promise<void> {
     `update settings set welcome_deals = $1, welcome_rate = $2, base_rate = $3, plans = $4::jsonb,
             currency = $5, inactivity_months = $6, message_template_ar = $7, message_template_en = $8,
             admin_message_template_ar = $9, admin_message_template_en = $10,
-            vip_label_ar = $11, vip_label_en = $12,
+            vip_label_ar = $11, vip_label_en = $12, approval_message = $13,
             updated_at = now()
       where id = 1`,
     [
@@ -362,6 +364,7 @@ export async function updateSettings(input: CommissionSettings): Promise<void> {
       settings.admin_message_templates.en,
       settings.vip_label.ar,
       settings.vip_label.en,
+      settings.approval_message,
     ]
   );
 }

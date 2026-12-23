@@ -6,7 +6,23 @@ import { Plus, Trash2 } from 'lucide-react';
 import { saveSettingsAction, type SettingsState } from '@/app/actions/projects';
 import type { Messages } from '@/lib/i18n';
 import type { CommissionSettings, Plan } from '@/lib/commission';
-import { DEFAULT_ADMIN_TEMPLATES, DEFAULT_TEMPLATES, DEFAULT_VIP_LABEL, TEMPLATE_VARS } from '@/lib/whatsapp';
+import {
+  APPROVAL_SAMPLE,
+  APPROVAL_VARS,
+  DEFAULT_ADMIN_TEMPLATES,
+  DEFAULT_APPROVAL_MESSAGE,
+  DEFAULT_TEMPLATES,
+  DEFAULT_VIP_LABEL,
+  TEMPLATE_VARS,
+  renderApprovalMessage,
+} from '@/lib/whatsapp';
+
+const APPROVAL_VAR_LABEL: Record<string, string> = {
+  name: 'approvalVarName',
+  email: 'approvalVarEmail',
+  password: 'approvalVarPassword',
+  link: 'approvalVarLink',
+};
 
 const VAR_LABEL: Record<string, string> = {
   partner: 'varPartner',
@@ -34,6 +50,8 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
     ar: settings.admin_message_templates?.ar || DEFAULT_ADMIN_TEMPLATES.ar,
     en: settings.admin_message_templates?.en || DEFAULT_ADMIN_TEMPLATES.en,
   });
+  const [approval, setApproval] = useState(settings.approval_message || DEFAULT_APPROVAL_MESSAGE);
+  const approvalRef = useRef<HTMLTextAreaElement | null>(null);
   const [vip, setVip] = useState({
     ar: settings.vip_label?.ar || DEFAULT_VIP_LABEL.ar,
     en: settings.vip_label?.en || DEFAULT_VIP_LABEL.en,
@@ -68,6 +86,24 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
     .replace(/\{project\}/g, 'محتاج متجر إلكتروني')
     .replace(/\{directLine\}/g, 'عايز أتكلم على طول.');
 
+  function insertApprovalVar(token: string) {
+    const el = approvalRef.current;
+    const current = approval;
+    if (!el) {
+      setApproval(`${current}${token}`);
+      return;
+    }
+    const start = el.selectionStart ?? current.length;
+    const end = el.selectionEnd ?? current.length;
+    setApproval(`${current.slice(0, start)}${token}${current.slice(end)}`);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + token.length, start + token.length);
+    });
+  }
+
+  const approvalPreview = renderApprovalMessage(approval, APPROVAL_SAMPLE);
+
   function patchPlan(index: number, patch: Partial<Plan>) {
     setPlans((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   }
@@ -92,6 +128,7 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
       <input type="hidden" name="message_template_en" value={templates.en} />
       <input type="hidden" name="admin_message_template_ar" value={adminTemplates.ar} />
       <input type="hidden" name="admin_message_template_en" value={adminTemplates.en} />
+      <input type="hidden" name="approval_message" value={approval} />
 
       <div className="grid-2">
         <div className="field">
@@ -303,6 +340,51 @@ export function SettingsForm({ m, settings }: { m: Messages; settings: Commissio
             .replace(/\{leadPhone\}/g, '01055556666')
             .replace(/\{project\}/g, 'محتاج متجر إلكتروني')}
         </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="approval-msg">{m.projects.approvalTitle}</label>
+        <span className="form-note" style={{ marginTop: -4 }}>{m.projects.approvalSub}</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          {APPROVAL_VARS.map((token) => (
+            <button
+              key={token}
+              type="button"
+              className="pill pill-muted"
+              style={{ cursor: 'pointer', border: '1px dashed var(--border)' }}
+              onClick={() => insertApprovalVar(`{${token}}`)}
+              title={`{${token}}`}
+            >
+              {`{${token}}`}
+              {' · '}
+              {m.projects[APPROVAL_VAR_LABEL[token] as keyof typeof m.projects]}
+            </button>
+          ))}
+        </div>
+        <div className="field" style={{ marginTop: 10 }}>
+          <textarea
+            id="approval-msg"
+            ref={approvalRef}
+            className="textarea"
+            rows={12}
+            dir="rtl"
+            value={approval}
+            onChange={(event) => setApproval(event.target.value)}
+          />
+          <span className="form-note">{m.projects.approvalEmptyNote}</span>
+        </div>
+        <div className="created-box" style={{ whiteSpace: 'pre-wrap', direction: 'rtl', marginTop: 8 }}>
+          <b style={{ display: 'block', marginBottom: 6 }}>{m.projects.approvalPreview}</b>
+          {approvalPreview}
+        </div>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          style={{ alignSelf: 'flex-start', marginTop: 8 }}
+          onClick={() => setApproval(DEFAULT_APPROVAL_MESSAGE)}
+        >
+          {m.projects.approvalReset}
+        </button>
       </div>
 
       <div className="field">
