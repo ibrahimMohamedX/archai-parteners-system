@@ -2,7 +2,7 @@ import { MessageCircle, Phone, Users } from 'lucide-react';
 import type { Lead, LeadStatus } from '@/lib/types';
 import type { Locale, Messages } from '@/lib/i18n';
 import { formatDateTime, initials } from '@/lib/format';
-import { phoneToWhatsApp } from '@/lib/whatsapp';
+import { toEgyptMobile } from '@/lib/phone';
 import { LeadStatusSelect } from './lead-status';
 
 export function LeadTable({
@@ -114,19 +114,33 @@ export function LeadTable({
                   </td>
                   <td data-label="">
                     <div className="cell-actions">
-                      <a
-                        className="icon-btn"
-                        href={`https://wa.me/${phoneToWhatsApp(lead.phone)}`}
-                        target="_blank"
-                        rel="noopener"
-                        aria-label={m.dash.openWhatsApp}
-                        title={m.dash.openWhatsApp}
-                      >
-                        <MessageCircle size={15} />
-                      </a>
-                      <a className="icon-btn" href={`tel:${lead.phone}`} aria-label={m.dash.call} title={m.dash.call}>
-                        <Phone size={15} />
-                      </a>
+                      {(() => {
+                        const mobile = toEgyptMobile(lead.phone);
+                        if (!mobile.ok) {
+                          return (
+                            <span className="faint" style={{ fontSize: 11 }} title={m.apply.phoneNeedsFix}>
+                              {m.apply.phoneInvalidShort}
+                            </span>
+                          );
+                        }
+                        return (
+                          <>
+                            <a
+                              className="icon-btn"
+                              href={`https://wa.me/${mobile.international}`}
+                              target="_blank"
+                              rel="noopener"
+                              aria-label={m.dash.openWhatsApp}
+                              title={m.dash.openWhatsApp}
+                            >
+                              <MessageCircle size={15} />
+                            </a>
+                            <a className="icon-btn" href={`tel:+${mobile.international}`} aria-label={m.dash.call} title={m.dash.call}>
+                              <Phone size={15} />
+                            </a>
+                          </>
+                        );
+                      })()}
                     </div>
                   </td>
                 </tr>

@@ -11,6 +11,7 @@ import { ShareLink } from '@/components/share-link';
 import { togglePartnerAction } from '@/app/actions/partners';
 import { formatNumber, initials } from '@/lib/format';
 import { siteOrigin } from '@/lib/origin';
+import { toEgyptMobile } from '@/lib/phone';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,7 +64,19 @@ export default async function PartnersPage({
                 <span className="avatar avatar-lg">{initials(partner.name)}</span>
                 <span className="grow">
                   <b>{partner.name}</b>
-                  <small dir="ltr">{partner.phone || partner.email || m.dash.unknown}</small>
+                  <small dir="ltr">
+                    {(() => {
+                      const tel = toEgyptMobile(partner.phone);
+                      if (tel.ok) {
+                        return (
+                          <a className="link-quiet" href={`tel:+${tel.international}`}>
+                            {partner.phone}
+                          </a>
+                        );
+                      }
+                      return partner.phone || partner.email || m.dash.unknown;
+                    })()}
+                  </small>
                 </span>
                 <span className={`pill ${partner.active ? 'pill-green' : 'pill-muted'}`}>
                   <span className="pill-dot" />

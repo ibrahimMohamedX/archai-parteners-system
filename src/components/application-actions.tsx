@@ -9,6 +9,7 @@ import {
 } from '@/app/actions/applications';
 import type { Messages } from '@/lib/i18n';
 import { waLink } from '@/lib/whatsapp';
+import { toEgyptMobile } from '@/lib/phone';
 
 export type ApplicationRow = {
   id: string;
@@ -28,6 +29,7 @@ export function ApplicationActions({ application, m }: { application: Applicatio
 
   if (state?.ok) {
     const wa = state.welcome ? waLink(application.phone, state.welcome) : null;
+    const mobile = toEgyptMobile(application.phone);
 
     return (
       <div className="created-box app-approved" style={{ flexBasis: '100%' }}>
@@ -47,8 +49,10 @@ export function ApplicationActions({ application, m }: { application: Applicatio
             <MessageCircle size={17} />
             {m.apply.sendOnWhatsapp}
           </a>
-        ) : null}
-        <span className="form-note">{m.apply.sendOnWhatsappHint}</span>
+        ) : (
+          <span className="form-error">{m.apply.phoneNeedsFix}</span>
+        )}
+        <span className="form-note">{mobile.ok ? m.apply.sendOnWhatsappHint : `${application.phone} — ${m.apply.phoneInvalidShort}`}</span>
       </div>
     );
   }

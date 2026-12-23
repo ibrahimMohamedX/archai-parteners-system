@@ -1,7 +1,9 @@
 import type { Locale } from './i18n';
+import { internationalNumber } from './phone';
 
 export function whatsappNumber(): string {
-  return (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '201036828698').replace(/\D/g, '');
+  const raw = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '201036828698').replace(/\D/g, '');
+  return internationalNumber(raw) || raw;
 }
 
 /** Placeholders the admin can drop into the message template. */
@@ -135,10 +137,7 @@ export function whatsappLink(text: string): string {
 }
 
 export function phoneToWhatsApp(phone: string): string {
-  const digits = (phone || '').replace(/\D/g, '');
-  if (digits.startsWith('0')) return `20${digits.slice(1)}`;
-  if (digits.startsWith('20')) return digits;
-  return digits;
+  return internationalNumber(phone);
 }
 
 export function buildDirectMessage(input: {
@@ -256,9 +255,10 @@ export function partnerWelcomeMessage(input: {
   });
 }
 
-/** wa.me link for any already-rendered message. */
-export function waLink(phone: string, text: string): string {
-  return `https://wa.me/${phoneToWhatsApp(phone)}?text=${encodeURIComponent(text)}`;
+/** wa.me link for any already-rendered message, or null when the number cannot be one. */
+export function waLink(phone: string, text: string): string | null {
+  const number = phoneToWhatsApp(phone);
+  return number ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : null;
 }
 
 /** wa.me wants the number in international form without a plus. */
@@ -268,6 +268,6 @@ export function partnerWelcomeLink(input: {
   email: string;
   password: string;
   template?: string | null;
-}): string {
+}): string | null {
   return waLink(input.phone, partnerWelcomeMessage(input));
 }

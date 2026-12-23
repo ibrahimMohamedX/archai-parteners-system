@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth';
 import { getMessages } from '@/lib/i18n-server';
 import { q } from '@/lib/db';
 import { formatDateTime, formatNumber } from '@/lib/format';
+import { toEgyptMobile } from '@/lib/phone';
 import { Trash2 } from 'lucide-react';
 import { ApplicationActions, type ApplicationRow } from '@/components/application-actions';
 import { ConfirmButton } from '@/components/confirm-button';
@@ -149,9 +150,18 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                 <div className="app-card-main">
                   <div className="app-card-head">
                     <b className="app-name">{application.name}</b>
-                    <a className="app-phone" href={`tel:${application.phone}`} dir="ltr">
-                      {application.phone}
-                    </a>
+                    {(() => {
+                      const tel = toEgyptMobile(application.phone);
+                      return tel.ok ? (
+                        <a className="app-phone" href={`tel:+${tel.international}`} dir="ltr">
+                          {application.phone}
+                        </a>
+                      ) : (
+                        <span className="app-phone app-phone-bad" dir="ltr" title={m.apply.phoneNeedsFix}>
+                          {application.phone}
+                        </span>
+                      );
+                    })()}
                     <span className={`pill ${statusClass}`}>{statusLabel}</span>
                   </div>
                   <div className="app-facts">
